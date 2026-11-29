@@ -1,10 +1,29 @@
-import { PlanDuration } from '../../../../../core/plans/plan-api.service';
+import { Plan, PlanDuration } from '../../../../../core/plans/plan-api.service';
 
 export interface PlanFormValue {
   branchId: string;
   name: string;
   price: number | null;
   duration: PlanDuration;
+  startDate: Date | null;
+  endDate: Date | null;
+}
+
+/** True once the plan's endDate has passed — a plan with no endDate
+ * never expires. Doesn't consider startDate (see isPlanNotYetStarted):
+ * a card can be both "not started yet" and, separately, never expired. */
+export function isPlanExpired(plan: Pick<Plan, 'endDate'>): boolean {
+  return Boolean(plan.endDate && new Date(plan.endDate) < new Date());
+}
+
+export function isPlanNotYetStarted(plan: Pick<Plan, 'startDate'>): boolean {
+  return Boolean(plan.startDate && new Date(plan.startDate) > new Date());
+}
+
+/** Whether this plan can be newly assigned to a member right now —
+ * mirrors the backend's MembersService.assertWithinDateWindow. */
+export function isPlanAvailable(plan: Pick<Plan, 'startDate' | 'endDate'>): boolean {
+  return !isPlanNotYetStarted(plan) && !isPlanExpired(plan);
 }
 
 export const DURATION_OPTIONS: { label: string; value: PlanDuration }[] = [
@@ -41,6 +60,9 @@ export function validatePlanForm(v: PlanFormValue): string | null {
   }
   if (v.price === null || v.price === undefined || v.price < 0) {
     return 'Please enter a valid price.';
+  }
+  if (v.startDate && v.endDate && v.endDate < v.startDate) {
+    return 'End date must be after the start date.';
   }
   return null;
 }

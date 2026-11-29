@@ -1,19 +1,16 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
-import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 
 import { AuthApiService, MeResponse } from '../../../../core/auth/auth-api.service';
 import { BranchStore } from '../../../../core/branches/branch-store.service';
 import { ConfirmService } from '../../../../core/confirm/confirm.service';
 import { EmployeeStore } from '../../../../core/employees/employee-store.service';
-import { Lead, LeadApiService, LeadPayload } from '../../../../core/leads/lead-api.service';
+import { Lead, LeadApiService, LeadPayload, LeadStatus } from '../../../../core/leads/lead-api.service';
 import { PermissionsService } from '../../../../core/roles/permissions.service';
 import { ToastService } from '../../../../core/toast/toast.service';
-import { SearchInputComponent } from '../../../shared/components/search-input/search-input.component';
 import { LeadCardGridComponent } from './components/lead-card-grid.component';
 import { LeadDetailModalComponent } from './components/lead-detail-modal.component';
+import { LeadFilterBarComponent } from './components/lead-filter-bar.component';
 import { LeadFormModalComponent } from './components/lead-form-modal.component';
-import { STATUS_OPTIONS } from './services/lead.utils';
 
 /**
  * Leads — a sales/prospect CRM screen, chain-wide by default (an owner
@@ -30,44 +27,20 @@ import { STATUS_OPTIONS } from './services/lead.utils';
 @Component({
   selector: 'app-v2-leads-page',
   imports: [
-    NzButtonModule, NzIconModule, SearchInputComponent,
+    LeadFilterBarComponent,
     LeadCardGridComponent, LeadFormModalComponent, LeadDetailModalComponent,
   ],
   template: `
     <div class="flex flex-col flex-1 min-w-0 space-y-4">
-      <div class="bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <div class="sm:col-span-7 min-w-0">
-            <app-search-input placeholder="Search leads..." [(value)]="search"></app-search-input>
-          </div>
-          <div class="sm:col-span-5 flex items-center justify-start sm:justify-end gap-2 flex-wrap min-w-0">
-            @if (canWrite()) {
-              <button
-                nz-button nzType="primary" (click)="openCreate()"
-                class="!h-9 !rounded-xl !px-4 !inline-flex !items-center gap-1.5 text-xs font-semibold !bg-blue-700 hover:!bg-blue-800 shadow-xs shrink-0"
-              >
-                <span nz-icon nzType="plus"></span><span>Add Lead</span>
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-          <span class="text-xs font-semibold text-gray-400 dark:text-gray-500 shrink-0">Status:</span>
-          @for (opt of statusFilterOptions; track opt.value) {
-            <button
-              type="button"
-              (click)="statusFilter.set(opt.value)"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-colors shrink-0"
-              [class]="statusFilter() === opt.value
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'"
-            >
-              {{ opt.label }} ({{ statusCount(opt.value) }})
-            </button>
-          }
-        </div>
-      </div>
+      <app-lead-filter-bar
+        class="shrink-0"
+        [canWrite]="canWrite()"
+        [hasFilters]="hasFilters()"
+        [(search)]="search"
+        [(selectedStatuses)]="selectedStatuses"
+        (clearFilters)="clearFilters()"
+        (addLead)="openCreate()"
+      ></app-lead-filter-bar>
 
       <app-lead-card-grid
         [leads]="filteredLeads()"
@@ -155,11 +128,17 @@ export class V2LeadsPageComponent implements OnInit {
   readonly serverError = signal<string | null>(null);
 
   readonly search = signal('');
-  readonly statusFilterOptions: { value: 'ALL' | Lead['status']; label: string }[] = [
-    { value: 'ALL', label: 'All' },
-    ...STATUS_OPTIONS,
-  ];
-  readonly statusFilter = signal<'ALL' | Lead['status']>('ALL');
+  readonly selectedStatuses = signal<LeadStatus[]>([]);
+
+  readonly hasFilters = computed(() => Boolean(
+    this.search().trim() ||
+    this.selectedStatuses().length > 0
+  ));
+
+  clearFilters(): void {
+    this.search.set('');
+    this.selectedStatuses.set([]);
+  }
 
   readonly createModalVisible = signal(false);
   readonly detailLead = signal<Lead | null>(null);
@@ -190,18 +169,12 @@ export class V2LeadsPageComponent implements OnInit {
   readonly defaultBranchId = computed(() => (!this.canReadBranches() ? (this.me()?.branch?.id ?? '') : ''));
   readonly defaultAssignedToEmployeeId = computed(() => this.me()?.employeeId ?? null);
 
-  statusCount(value: 'ALL' | Lead['status']): number {
-    const leads = this.leads();
-    if (value === 'ALL') return leads.length;
-    return leads.filter((l) => l.status === value).length;
-  }
-
   readonly filteredLeads = computed(() => {
     const term = this.search().trim().toLowerCase();
-    const status = this.statusFilter();
+    const statuses = this.selectedStatuses();
     let leads = this.leads();
-    if (status !== 'ALL') {
-      leads = leads.filter((l) => l.status === status);
+    if (statuses.length > 0) {
+      leads = leads.filter((l) => statuses.includes(l.status));
     }
     if (!term) {
       return leads;

@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -7,11 +8,11 @@ import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 
 import { currencySymbol } from '../../../../../core/constants/currencies';
 import { Plan } from '../../../../../core/plans/plan-api.service';
-import { durationLabel, orDash, priceWithTax } from '../services/plan.utils';
+import { durationLabel, isPlanExpired, isPlanNotYetStarted, orDash, priceWithTax } from '../services/plan.utils';
 
 @Component({
   selector: 'app-plan-card-grid',
-  imports: [NzButtonModule, NzIconModule, NzSkeletonModule, NzTagModule, NzTooltipModule],
+  imports: [CommonModule, NzButtonModule, NzIconModule, NzSkeletonModule, NzTagModule, NzTooltipModule],
   template: `
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
       @if (loading()) {
@@ -41,6 +42,12 @@ import { durationLabel, orDash, priceWithTax } from '../services/plan.utils';
               <nz-tag nzColor="blue" class="!text-xs !m-0 shrink-0">{{ durationLabelOf(plan.duration) }}</nz-tag>
             </div>
 
+            @if (isExpired(plan)) {
+              <span class="mt-2 self-start px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300">Expired</span>
+            } @else if (isNotYetStarted(plan)) {
+              <span class="mt-2 self-start px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">Starts {{ plan.startDate | date: 'mediumDate' }}</span>
+            }
+
             <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-end justify-between gap-2">
               <div>
                 <span class="text-lg font-bold text-gray-900 dark:text-white leading-none">{{ currencySymbol(plan.branch?.currency) }}{{ plan.price }}</span>
@@ -52,14 +59,23 @@ import { durationLabel, orDash, priceWithTax } from '../services/plan.utils';
               </div>
             </div>
 
-            @if (canWrite()) {
-              <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-1">
-                <button nz-button nzType="text" nzShape="circle" nz-tooltip nzTooltipTitle="Edit" (click)="editPlan.emit(plan)">
-                  <span nz-icon nzType="edit"></span>
-                </button>
-                <button nz-button nzType="text" nzShape="circle" nzDanger nz-tooltip nzTooltipTitle="Delete" (click)="deletePlan.emit(plan)">
-                  <span nz-icon nzType="delete"></span>
-                </button>
+            @if (canWrite() || (!isExpired(plan) && !isNotYetStarted(plan) && plan.endDate)) {
+              <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-1">
+                <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                  @if (!isExpired(plan) && !isNotYetStarted(plan) && plan.endDate) {
+                    Expires {{ plan.endDate | date: 'mediumDate' }}
+                  }
+                </span>
+                @if (canWrite()) {
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button nz-button nzType="text" nzShape="circle" nz-tooltip nzTooltipTitle="Edit" (click)="editPlan.emit(plan)">
+                      <span nz-icon nzType="edit"></span>
+                    </button>
+                    <button nz-button nzType="text" nzShape="circle" nzDanger nz-tooltip nzTooltipTitle="Delete" (click)="deletePlan.emit(plan)">
+                      <span nz-icon nzType="delete"></span>
+                    </button>
+                  </div>
+                }
               </div>
             }
           </div>
@@ -94,6 +110,14 @@ export class PlanCardGridComponent {
 
   priceWithTaxOf(plan: Plan): string {
     return priceWithTax(plan.price, plan.branch?.taxRatePercent);
+  }
+
+  isExpired(plan: Plan): boolean {
+    return isPlanExpired(plan);
+  }
+
+  isNotYetStarted(plan: Plan): boolean {
+    return isPlanNotYetStarted(plan);
   }
 
   taxRateOf(plan: Plan): string {

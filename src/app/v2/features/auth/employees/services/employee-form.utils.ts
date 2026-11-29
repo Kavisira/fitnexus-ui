@@ -10,24 +10,28 @@ export function calculateNetPay(basicPay: number | null | undefined, components:
   const base = Number(basicPay ?? 0);
   let net = base;
   for (const c of components) {
-    const amount = (base * Number(c.percent || 0)) / 100;
+    const amount = c.mode === 'FLAT' ? Number(c.amount || 0) : (base * Number(c.percent || 0)) / 100;
     net += c.type === 'DEDUCTION' ? -amount : amount;
   }
   return Math.round(net * 100) / 100;
 }
 
 export function toComponentsPayload(components: SalaryComponent[]): SalaryComponent[] {
-  return components.map(c => ({ ...c, percent: String(c.percent) }));
+  return components.map(c => ({
+    ...c,
+    percent: String(c.mode === 'FLAT' ? 0 : c.percent),
+    amount: c.mode === 'FLAT' ? String(c.amount || 0) : undefined,
+  }));
 }
 
+// Step 0 is now "Personal" (which also carries Login Credentials, merged
+// in to fill the step's leftover space — see employee-form-modal.component
+// .html) and step 1 is "Salary", the final step.
 export function stepForEmployeeControl(name: string): number {
-  if (['name', 'phone', 'email', 'branchId', 'role', 'status', 'joinDate', 'dateOfBirth'].includes(name)) {
-    return 0;
-  }
   if (name === 'basicPay') {
     return 1;
   }
-  return 2;
+  return 0;
 }
 
 export function validateEmployeeStep(step: number, form: FormGroup, isEditing: boolean): string | null {
@@ -37,9 +41,9 @@ export function validateEmployeeStep(step: number, form: FormGroup, isEditing: b
       req.forEach(k => form.get(k)?.markAsTouched());
       return 'Please fill all required personal information fields.';
     }
-  }
-  if (step === 2 && !isEditing && form.get('createLogin')?.value && !form.get('dateOfBirth')?.value) {
-    return 'Date of birth is required to generate login credentials.';
+    if (!isEditing && form.get('createLogin')?.value && !form.get('dateOfBirth')?.value) {
+      return 'Date of birth is required to generate login credentials.';
+    }
   }
   return null;
 }

@@ -73,13 +73,16 @@ export const routes: Routes = [
   // ---- Full-page gates: outside the shell, still behind authGuard (not yet migrated) ----
   {
     path: 'subscription-locked',
-    loadComponent: () => import('./pages/auth/subscription-locked/subscription-locked').then((m) => m.SubscriptionLocked),
+    loadComponent: () =>
+      import('./v2/features/auth/subscription-locked/subscription-locked-page.component').then(
+        (m) => m.V2SubscriptionLockedPageComponent,
+      ),
     canActivate: [authGuard],
     title: 'Subscription expired · FitNexus',
   },
   {
     path: 'select-plan',
-    loadComponent: () => import('./pages/auth/select-plan/select-plan').then((m) => m.SelectPlan),
+    loadComponent: () => import('./v2/features/auth/select-plan/select-plan-page.component').then((m) => m.V2SelectPlanPageComponent),
     canActivate: [authGuard],
     title: 'Choose your plan · FitNexus',
   },
@@ -187,6 +190,45 @@ export const routes: Routes = [
         loadComponent: () => import('./v2/features/auth/alerts/alerts-page.component').then((m) => m.V2AlertsPageComponent),
         canActivate: [ownerGuard],
         title: 'Login Alerts · FitNexus',
+      },
+      {
+        // Editing the role×screen matrix is Owner-only (not part of the matrix it edits) —
+        // see ownerGuard. This configures what PermissionsService/PermissionGuard read
+        // everywhere else, so it must never be reachable by anyone it governs.
+        path: 'roles-permissions',
+        loadComponent: () =>
+          import('./v2/features/auth/roles-permissions/roles-permissions-page.component').then(
+            (m) => m.V2RolesPermissionsPageComponent,
+          ),
+        canActivate: [ownerGuard],
+        title: 'Roles & Permissions · FitNexus',
+      },
+      {
+        path: 'attendance',
+        loadComponent: () =>
+          import('./v2/features/auth/attendance/attendance-page.component').then((m) => m.V2AttendancePageComponent),
+        canActivate: [permissionGuard],
+        data: { screen: 'ATTENDANCE' },
+        title: 'Attendance · FitNexus',
+      },
+      {
+        // Owner-only payroll run — financial data no branch role should see
+        // org-wide by default, same reasoning as Alerts/Roles & Permissions.
+        path: 'payroll',
+        loadComponent: () =>
+          import('./v2/features/auth/payroll/payroll-page.component').then((m) => m.V2PayrollPageComponent),
+        canActivate: [ownerGuard],
+        title: 'Payroll · FitNexus',
+      },
+      {
+        // The org's OWN FitNexus subscription (tier/limits/upgrade) — not
+        // Plans/Offers (the gym's own membership plans for its customers).
+        // Owner-only, same reasoning as Payroll/Alerts/Roles & Permissions.
+        path: 'billing',
+        loadComponent: () =>
+          import('./v2/features/auth/billing/billing-page.component').then((m) => m.V2BillingPageComponent),
+        canActivate: [ownerGuard],
+        title: 'Billing · FitNexus',
       },
       {
         // Reference docs — every logged-in user, no permission screen.

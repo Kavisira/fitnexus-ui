@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
@@ -19,7 +20,7 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
 @Component({
   selector: 'app-plan-form-modal',
   imports: [
-    ReactiveFormsModule, NzAlertModule, NzButtonModule, NzIconModule,
+    ReactiveFormsModule, NzAlertModule, NzButtonModule, NzDatePickerModule, NzIconModule,
     NzInputModule, NzInputNumberModule, NzModalModule, NzSelectModule,
   ],
   template: `
@@ -86,7 +87,16 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
                   }
                 </nz-select>
               </div>
+              <div>
+                <label [class]="labelClass" for="startDate">Start date</label>
+                <nz-date-picker id="startDate" formControlName="startDate" nzPlaceHolder="Available immediately" class="w-full !h-9 !rounded-lg"></nz-date-picker>
+              </div>
+              <div>
+                <label [class]="labelClass" for="endDate">End date</label>
+                <nz-date-picker id="endDate" formControlName="endDate" nzPlaceHolder="Never expires" class="w-full !h-9 !rounded-lg"></nz-date-picker>
+              </div>
             </div>
+            <p class="mt-2 mb-0 text-xs text-gray-500 dark:text-gray-400">Leave either blank to skip that limit. Once the end date passes, this plan can no longer be assigned to new members — members already on it keep it.</p>
 
             @if (taxPreviewText(); as preview) {
               <p class="mt-3 mb-0 text-xs text-blue-600 dark:text-blue-300 font-medium">{{ preview }}</p>
@@ -128,6 +138,8 @@ export class PlanFormModalComponent implements OnInit {
     name: ['', [Validators.required, Validators.minLength(2)]],
     price: [null as number | null, [Validators.required, Validators.min(0)]],
     duration: ['MONTHLY' as PlanDuration, [Validators.required]],
+    startDate: [null as Date | null],
+    endDate: [null as Date | null],
   });
 
   errorMessage(): string | null {
@@ -167,6 +179,8 @@ export class PlanFormModalComponent implements OnInit {
         name: p.name,
         price: Number(p.price),
         duration: p.duration,
+        startDate: p.startDate ? new Date(p.startDate) : null,
+        endDate: p.endDate ? new Date(p.endDate) : null,
       });
     } else if (this.branches().length === 1) {
       this.form.patchValue({ branchId: this.branches()[0].id });
@@ -184,6 +198,8 @@ export class PlanFormModalComponent implements OnInit {
       name: raw.name.trim(),
       price: raw.price!,
       duration: raw.duration,
+      startDate: raw.startDate ? raw.startDate.toISOString() : null,
+      endDate: raw.endDate ? raw.endDate.toISOString() : null,
     });
   }
 }

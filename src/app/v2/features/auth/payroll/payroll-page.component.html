@@ -1,0 +1,85 @@
+<div class="flex flex-col flex-1 min-h-0 min-w-0 w-full max-w-full gap-3">
+  <!-- Filter & run bar -->
+  <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs px-3.5 py-2.5 flex items-center gap-2 flex-wrap shrink-0">
+    <nz-select [(ngModel)]="selectedMonth" (ngModelChange)="onPeriodChange()" class="!w-28 sm:!w-32">
+      @for (opt of monthOptions; track opt.value) {
+        <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+      }
+    </nz-select>
+    <nz-select [(ngModel)]="selectedYear" (ngModelChange)="onPeriodChange()" class="!w-20 sm:!w-24">
+      @for (opt of yearOptions(); track opt.value) {
+        <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+      }
+    </nz-select>
+    @if (branches().length > 1) {
+      <nz-select [(ngModel)]="selectedBranchId" (ngModelChange)="onPeriodChange()" class="!w-36 sm:!w-44" nzAllowClear nzPlaceHolder="All branches">
+        @for (b of branches(); track b.id) {
+          <nz-option [nzLabel]="b.location" [nzValue]="b.id"></nz-option>
+        }
+      </nz-select>
+    }
+    <button
+      nz-button nzType="primary" type="button"
+      [nzLoading]="generating()"
+      (click)="generate()"
+      class="!bg-blue-700 hover:!bg-blue-800 !rounded-lg ml-auto"
+    >
+      <span nz-icon nzType="play-circle"></span>
+      Generate payroll
+    </button>
+  </div>
+
+  @if (generateSummary(); as summary) {
+    <nz-alert nzType="success" nzShowIcon [nzMessage]="summary" class="!rounded-lg shrink-0"></nz-alert>
+  }
+  @if (generateError(); as error) {
+    <nz-alert nzType="error" nzShowIcon [nzMessage]="error" class="!rounded-lg shrink-0"></nz-alert>
+  }
+
+  <!-- Payslips for the selected period -->
+  <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs flex-1 min-h-0 overflow-auto">
+    @if (loading()) {
+      <p class="text-sm text-gray-500 dark:text-gray-400 px-3.5 py-4">Loading...</p>
+    } @else if (!payslips().length) {
+      <div class="flex flex-col items-center gap-2 py-10 text-gray-400 dark:text-gray-500">
+        <span nz-icon nzType="wallet" class="!text-2xl"></span>
+        <p class="text-sm m-0">No payslips for {{ periodLabel() }} yet. Click Generate payroll to run it.</p>
+      </div>
+    } @else {
+      <nz-table [nzData]="payslips()" [nzFrontPagination]="false" [nzShowPagination]="false" nzSize="middle" class="v2-payroll-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Branch</th>
+            <th class="text-right">Basic pay</th>
+            <th class="text-right">LOP days</th>
+            <th class="text-right">Net pay</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payslip of payslips(); track trackPayslip($index, payslip)) {
+            <tr>
+              <td>{{ payslip.employee?.name }}</td>
+              <td class="text-gray-500 dark:text-gray-400">{{ payslip.employee?.branch?.location }}</td>
+              <td class="text-right tabular-nums">{{ payslip.basicPay | number: '1.0-2' }}</td>
+              <td class="text-right tabular-nums" [class.text-red-500]="hasLop(payslip)">{{ payslip.lopDays }}</td>
+              <td class="text-right tabular-nums font-semibold">{{ payslip.netPay | number: '1.0-2' }}</td>
+              <td class="text-right w-10">
+                <button
+                  nz-button nzType="text" nzSize="small" type="button"
+                  nz-tooltip nzTooltipTitle="Download payslip PDF"
+                  [nzLoading]="downloadingPayslipId() === payslip.id"
+                  (click)="downloadPayslip(payslip)"
+                  class="!rounded-lg"
+                >
+                  <span nz-icon nzType="download"></span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    }
+  </div>
+</div>

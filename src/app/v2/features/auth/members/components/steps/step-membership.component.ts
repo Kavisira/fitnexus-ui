@@ -11,6 +11,8 @@ import { Plan } from '../../../../../../core/plans/plan-api.service';
 import { Offer } from '../../../../../../core/offers/offer-api.service';
 import { Employee } from '../../../../../../core/employees/employee-api.service';
 import { Member } from '../../../../../../core/members/member-api.service';
+import { isPlanAvailable } from '../../../plans/services/plan.utils';
+import { isOfferAvailable } from '../../../offers/services/offer.utils';
 
 @Component({
   selector: 'app-step-membership',
@@ -184,9 +186,13 @@ export class StepMembershipComponent implements OnInit {
   readonly branchPlans = computed(() => {
     const bId = this.currentBranchId() || this.form().get('branchId')?.value || this.selectedBranchId();
     const all = this.plans();
-    if (!bId) return all;
-    const filtered = all.filter(p => p.branchId === bId);
-    return filtered.length > 0 ? filtered : all;
+    const byBranch = !bId ? all : (all.filter(p => p.branchId === bId).length > 0 ? all.filter(p => p.branchId === bId) : all);
+    // Hide plans that aren't currently assignable (not started yet /
+    // expired) — except the one already selected, so editing a member
+    // who's on an since-expired plan never silently loses their
+    // current selection from the dropdown.
+    const currentPlanId = this.form().get('planId')?.value;
+    return byBranch.filter(p => p.id === currentPlanId || isPlanAvailable(p));
   });
 
   readonly branchTrainers = computed(() => {
@@ -197,7 +203,10 @@ export class StepMembershipComponent implements OnInit {
     return filtered.length > 0 ? filtered : all;
   });
 
-  readonly activeOffers = computed(() => this.offers().filter(o => o.isActive));
+  readonly activeOffers = computed(() => {
+    const currentOfferId = this.form().get('offerId')?.value;
+    return this.offers().filter(o => o.id === currentOfferId || isOfferAvailable(o));
+  });
 
   readonly existingMemberOptions = computed(() => {
     return this.allMembers()

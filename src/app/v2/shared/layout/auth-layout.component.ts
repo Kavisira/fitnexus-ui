@@ -5,7 +5,6 @@ import { V2HeaderComponent } from './header/header.component';
 import { V2SidebarComponent } from './sidebar/sidebar.component';
 import { LoginAlertsModalComponent } from '../components/login-alerts/login-alerts-modal.component';
 import { NotificationStore } from '../../../core/notifications/notification-store.service';
-import { TourService } from '../../../core/tour/tour.service';
 
 @Component({
   selector: 'app-v2-auth-layout',
@@ -35,11 +34,16 @@ import { TourService } from '../../../core/tour/tour.service';
 })
 export class V2AuthLayoutComponent implements OnInit, OnDestroy {
   private notificationStore = inject(NotificationStore);
-  private tour = inject(TourService);
 
   ngOnInit(): void {
     this.notificationStore.start();
-    this.tour.maybeStart();
+    // The first-time walkthrough no longer auto-starts here on shell
+    // mount — it's deliberately deferred to right after a brand-new
+    // Owner creates their first branch (see branches-page.component.ts),
+    // since most of the tour's steps (Members, Employees, Attendance...)
+    // point at screens that are empty/unusable until a branch exists.
+    // TourService.maybeStart() is still the single "only runs once
+    // ever per user" gate either way.
   }
 
   ngOnDestroy(): void {

@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzModalModule } from 'ng-zorro-antd/modal';
@@ -17,7 +18,7 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
 @Component({
   selector: 'app-offer-form-modal',
   imports: [
-    ReactiveFormsModule, NzAlertModule, NzButtonModule, NzCheckboxModule, NzInputModule,
+    ReactiveFormsModule, NzAlertModule, NzButtonModule, NzCheckboxModule, NzDatePickerModule, NzInputModule,
     NzInputNumberModule, NzModalModule, NzSelectModule,
   ],
   template: `
@@ -72,6 +73,18 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
 
         <label nz-checkbox formControlName="isActive" class="text-sm">Offer is active</label>
 
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label [class]="labelClass" for="offerStart">Start date</label>
+            <nz-date-picker id="offerStart" formControlName="startDate" nzPlaceHolder="Available immediately" class="w-full !h-9 !rounded-xl"></nz-date-picker>
+          </div>
+          <div>
+            <label [class]="labelClass" for="offerEnd">End date</label>
+            <nz-date-picker id="offerEnd" formControlName="endDate" nzPlaceHolder="Never expires" class="w-full !h-9 !rounded-xl"></nz-date-picker>
+          </div>
+        </div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 -mt-2 mb-0">Leave either blank to skip that limit. Once the end date passes, this offer can no longer be applied to new members.</p>
+
         @if (errorMessage(); as err) {
           <nz-alert nzType="error" [nzMessage]="err" nzShowIcon></nz-alert>
         }
@@ -107,6 +120,8 @@ export class OfferFormModalComponent implements OnInit {
     flatAmount: [null as number | null],
     extraMonths: [null as number | null],
     isActive: [true],
+    startDate: [null as Date | null],
+    endDate: [null as Date | null],
   });
 
   private readonly typeValue = toSignal(this.form.controls.type.valueChanges, { initialValue: this.form.controls.type.value });
@@ -126,6 +141,8 @@ export class OfferFormModalComponent implements OnInit {
         flatAmount: o.flatAmount !== null ? Number(o.flatAmount) : null,
         extraMonths: o.extraMonths,
         isActive: o.isActive,
+        startDate: o.startDate ? new Date(o.startDate) : null,
+        endDate: o.endDate ? new Date(o.endDate) : null,
       });
     }
   }
@@ -141,6 +158,8 @@ export class OfferFormModalComponent implements OnInit {
       name: raw.name.trim(),
       type: raw.type,
       isActive: raw.isActive,
+      startDate: raw.startDate ? raw.startDate.toISOString() : null,
+      endDate: raw.endDate ? raw.endDate.toISOString() : null,
       ...(usesPercent ? { percentValue: raw.percentValue! } : {}),
       ...(raw.type === 'FLAT_DISCOUNT' ? { flatAmount: raw.flatAmount! } : {}),
       ...(raw.type === 'EXTRA_DURATION' ? { extraMonths: raw.extraMonths! } : {}),

@@ -12,6 +12,11 @@ import { SidebarStateService } from '../../../../shared/sidebar/sidebar-state.se
 export interface NavLeaf {
   labelKey: string; route: string; icon: string;
   screen?: PermissionScreen; ownerOnly?: boolean; alwaysVisible?: boolean; hiddenForOwner?: boolean;
+  // Tour-anchor id for items with no `screen` (e.g. Roles & Permissions,
+  // which is ownerOnly rather than permission-matrix-gated) — lets
+  // TourService target it via [data-tour] the same way as screen-gated
+  // items, without pretending it's a real PermissionScreen.
+  tourId?: string;
 }
 
 export interface NavGroup {
@@ -124,7 +129,7 @@ const NAV_BASE_BETWEEN =
               @for (item of group.items; track item.route) {
                 <a
                   [routerLink]="buildRoute(item.route)"
-                  [attr.data-tour]="item.screen ? 'nav-' + item.screen : null"
+                  [attr.data-tour]="item.tourId ? 'nav-' + item.tourId : (item.screen ? 'nav-' + item.screen : null)"
                   routerLinkActive="${NAV_ACTIVE}"
                   class="${NAV_BASE_COMPACT}"
                   nz-tooltip
@@ -228,7 +233,7 @@ export class V2SidebarComponent {
       icon: 'safety-certificate',
       items: [
         { labelKey: 'common.notifications', route: '/notifications', icon: 'bell', screen: 'NOTIFICATIONS' },
-        { labelKey: 'common.rolePermissions', route: '/roles-permissions', icon: 'safety-certificate', ownerOnly: true },
+        { labelKey: 'common.rolePermissions', route: '/roles-permissions', icon: 'safety-certificate', ownerOnly: true, tourId: 'ROLE_PERMISSIONS' },
         { labelKey: 'common.alerts', route: '/alerts', icon: 'alert', ownerOnly: true },
         { labelKey: 'common.payroll', route: '/payroll', icon: 'dollar', ownerOnly: true },
         { labelKey: 'common.billing', route: '/billing', icon: 'credit-card', ownerOnly: true },

@@ -54,7 +54,7 @@ export class EmployeeFormModalComponent implements OnInit {
   readonly save = output<{ payload: unknown; isEdit: boolean; employeeId?: string; credentialChanges?: string[] }>();
   readonly generateLogin = output<Employee>();
 
-  readonly wizardSteps = [{ label: 'Personal' }, { label: 'Salary' }, { label: 'Login' }];
+  readonly wizardSteps = [{ label: 'Personal' }, { label: 'Salary' }];
   readonly wizardStep = signal(0);
   readonly errorMessage = signal<string | null>(null);
   readonly components = signal<SalaryComponent[]>([]);
@@ -75,6 +75,12 @@ export class EmployeeFormModalComponent implements OnInit {
   private readonly branchId = toSignal(this.form.get('branchId')!.valueChanges, { initialValue: '' as string });
   readonly currency = computed(() => currencySymbol(this.branches().find((b) => b.id === this.branchId())?.currency));
   readonly netPayPreview = computed(() => calculateNetPay(this.form.get('basicPay')?.value, this.components()));
+  // Roughly 4 component rows fit the list's max-h-64 before it needs to
+  // scroll — shown as a bottom fade cue rather than relying on the
+  // browser/OS actually rendering a visible scrollbar (macOS and some
+  // browsers hide scrollbars entirely until the user interacts, which
+  // was the whole problem this is working around).
+  readonly hasMoreComponents = computed(() => this.components().length > 4);
 
   ngOnInit(): void {
     const emp = this.editingEmployee();
@@ -87,7 +93,9 @@ export class EmployeeFormModalComponent implements OnInit {
         dateOfBirth: emp.dateOfBirth ? new Date(emp.dateOfBirth) : null,
         basicPay: emp.basicPay != null ? Number(emp.basicPay) : null, createLogin: false,
       });
-      this.components.set(emp.salaryComponents ?? []);
+      // Backend rows predating the flat-amount feature have no `mode` —
+      // treat those as PERCENT (the original, only behavior).
+      this.components.set((emp.salaryComponents ?? []).map(c => ({ ...c, mode: c.mode ?? 'PERCENT' })));
     } else {
       this.form.reset({
         name: '', phone: '', email: '', branchId: this.branches().length === 1 ? this.branches()[0].id : '',
@@ -100,11 +108,15 @@ export class EmployeeFormModalComponent implements OnInit {
   canJumpToStep(i: number): boolean { return Boolean(this.editingEmployee()) || i <= this.wizardStep(); }
   goToStep(i: number): void { if (this.canJumpToStep(i)) { this.errorMessage.set(null); this.wizardStep.set(i); } }
 
-  addComponent(): void { this.components.update(l => [...l, { name: '', type: 'EARNING', percent: 0 }]); }
+  addComponent(): void { this.components.update(l => [...l, { name: '', type: 'EARNING', mode: 'PERCENT', percent: 0, amount: 0 }]); }
   removeComponent(i: number): void { this.components.update(l => l.filter((_, idx) => idx !== i)); }
-  updateComponent(i: number, f: 'name' | 'type' | 'percent', v: unknown): void {
+  updateComponent(i: number, f: 'name' | 'type' | 'mode' | 'percent' | 'amount', v: unknown): void {
     this.components.update(l => l.map((item, idx) => idx !== i ? item : {
-      ...item, [f]: f === 'percent' ? Number(v || 0) : f === 'type' ? v as SalaryComponentType : String(v || ''),
+      ...item,
+      [f]: f === 'percent' || f === 'amount' ? Number(v || 0)
+        : f === 'type' ? v as SalaryComponentType
+        : f === 'mode' ? v as 'PERCENT' | 'FLAT'
+        : String(v || ''),
     }));
   }
 
@@ -112,7 +124,7 @@ export class EmployeeFormModalComponent implements OnInit {
     this.errorMessage.set(null);
     const err = validateEmployeeStep(this.wizardStep(), this.form, Boolean(this.editingEmployee()));
     if (err) { this.errorMessage.set(err); return; }
-    this.wizardStep.update(s => Math.min(2, s + 1));
+    this.wizardStep.update(s => Math.min(1, s + 1));
   }
 
   prevStep(): void { this.errorMessage.set(null); this.wizardStep.update(s => Math.max(0, s - 1)); }

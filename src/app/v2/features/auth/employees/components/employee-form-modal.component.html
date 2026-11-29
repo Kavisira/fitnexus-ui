@@ -1,11 +1,31 @@
 <nz-modal
   [nzVisible]="visible()"
-  [nzTitle]="editingEmployee() ? 'Edit Employee Profile' : 'Add New Employee'"
+  [nzTitle]="''"
   [nzFooter]="null"
-  [nzWidth]="740"
+  [nzWidth]="960"
+  [nzCentered]="true"
+  [nzBodyStyle]="{ 'max-height': 'calc(100vh - 48px)', 'overflow-y': 'auto', padding: '0' }"
   (nzOnCancel)="cancel.emit()"
 >
-  <div *nzModalContent class="space-y-4 max-h-[80vh] overflow-y-auto p-1">
+  <div *nzModalContent class="overflow-x-hidden">
+    <!-- Compact in-body header, replacing ant's own modal title chrome —
+         keeps the modal's real header height accounted for inside the
+         same nzBodyStyle max-height/scroll region instead of sitting
+         outside it unaccounted-for (which was clipping the bottom of
+         the form, salary components included, under .ant-modal-content's
+         overflow:hidden with no way to scroll to it). -->
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+      <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center shrink-0">
+        <span nz-icon nzType="solution" class="text-lg text-blue-700 dark:text-blue-400"></span>
+      </div>
+      <div class="flex flex-col justify-center min-w-0 leading-none">
+        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">
+          {{ editingEmployee() ? 'Edit Employee Profile' : 'Add New Employee' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="space-y-4 px-5 pb-5">
     <!-- Steps Header -->
     <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
       @for (step of wizardSteps; track step.label; let i = $index) {
@@ -32,7 +52,7 @@
       <nz-alert nzType="error" [nzMessage]="err" nzShowIcon class="!rounded-xl"></nz-alert>
     }
 
-    <form [formGroup]="form" class="space-y-4">
+    <form [formGroup]="form" class="space-y-4 min-h-[430px]">
       <!-- STEP 0: Personal Information -->
       @if (wizardStep() === 0) {
         <div class="space-y-3.5">
@@ -78,7 +98,7 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
+            <div [class.sm:col-span-2]="!editingEmployee()">
               <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Join Date *</label>
               <nz-date-picker formControlName="joinDate" class="w-full !h-9 !rounded-xl"></nz-date-picker>
             </div>
@@ -89,6 +109,40 @@
                   <nz-option nzLabel="Active" nzValue="ACTIVE"></nz-option>
                   <nz-option nzLabel="Inactive" nzValue="INACTIVE"></nz-option>
                 </nz-select>
+              </div>
+            }
+          </div>
+
+          <!-- Login Credentials — merged in here (used to be its own
+               step) specifically to fill the white space Personal had
+               left over at the bottom, now that the wizard is just
+               Personal + Salary. -->
+          <div class="pt-1">
+            <div class="flex items-center gap-2 pb-2.5 mb-0.5 border-b border-gray-100 dark:border-gray-800">
+              <span nz-icon nzType="key" class="text-sm text-gray-400"></span>
+              <span class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Login Credentials</span>
+            </div>
+            @if (!editingEmployee()) {
+              <div class="p-3.5 bg-blue-50/50 dark:bg-blue-950/20 rounded-2xl border border-blue-100 dark:border-blue-900/40 space-y-2 mt-2.5">
+                <label nz-checkbox formControlName="createLogin">
+                  <span class="text-xs font-bold text-blue-900 dark:text-blue-300">Generate Login Credentials</span>
+                </label>
+                <p class="text-[11px] text-gray-500 mb-0">Creates portal access. Username will be generated from name and birthdate.</p>
+              </div>
+            } @else {
+              <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 space-y-3 mt-2.5">
+                <div class="text-xs font-bold text-gray-900 dark:text-white">Portal Access Status</div>
+                @if (editingEmployee()?.user; as u) {
+                  <div class="text-xs text-gray-600 dark:text-gray-300 space-y-1">
+                    <div>Account linked: <strong class="text-gray-900 dark:text-white">{{ u.email || editingEmployee()?.phone }}</strong></div>
+                    <div>Status: <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Active Login</span></div>
+                  </div>
+                } @else {
+                  <p class="text-xs text-gray-500">This employee does not have portal login credentials yet.</p>
+                  <button nz-button nzType="primary" (click)="generateLogin.emit(editingEmployee()!)" [nzLoading]="creatingLogin()" class="!rounded-xl text-xs font-semibold !bg-blue-600">
+                    <span nz-icon nzType="key"></span> Generate Login Now
+                  </button>
+                }
               </div>
             }
           </div>
@@ -105,61 +159,74 @@
 
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Salary Components (% of basic pay)</span>
+              <span class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Salary Components</span>
               <button nz-button nzType="dashed" nzSize="small" (click)="addComponent()" class="!rounded-lg text-xs font-semibold">
                 <span nz-icon nzType="plus"></span> Add component
               </button>
             </div>
 
+            @if (components().length > 0) {
+              <div class="grid items-center gap-2 px-2.5 text-[10px] font-bold uppercase tracking-wider text-gray-400" style="grid-template-columns: 1fr 130px 140px 120px 32px;">
+                <span class="truncate">Component name</span>
+                <span class="truncate">Type</span>
+                <span class="truncate">Based on</span>
+                <span class="truncate">Amount</span>
+                <span></span>
+              </div>
+            }
+            <!-- A single-row CSS grid, not a flex row: 1fr for the name
+                 column always absorbs whatever width is left over after
+                 the three fixed columns, so all four pieces (name,
+                 type, percent, delete icon) stay on one line and shrink
+                 to fit the modal's actual rendered width — never wraps
+                 to a second line, never overflows.
+                 This list — and only this list — scrolls internally
+                 once it grows past a handful of rows; everything else
+                 in the modal (Personal step, Basic Pay, Net Pay
+                 summary, footer) stays put at a fixed height. -->
+            <div class="relative">
+            <div class="space-y-2 max-h-64 overflow-y-scroll pr-1 -mr-1 salary-components-scroll">
             @for (c of components(); track $index; let idx = $index) {
-              <div class="flex items-center gap-2 p-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-                <input nz-input [ngModel]="c.name" (ngModelChange)="updateComponent(idx, 'name', $event)" [ngModelOptions]="{standalone: true}" placeholder="Component name (e.g. HRA)" class="!h-8 !rounded-lg flex-1" />
-                <nz-select [ngModel]="c.type" (ngModelChange)="updateComponent(idx, 'type', $event)" [ngModelOptions]="{standalone: true}" [nzShowSearch]="true" class="w-32 !h-8 shrink-0">
+              <div
+                class="grid items-center gap-2 p-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700"
+                style="grid-template-columns: 1fr 130px 140px 120px 32px;"
+              >
+                <input nz-input [ngModel]="c.name" (ngModelChange)="updateComponent(idx, 'name', $event)" [ngModelOptions]="{standalone: true}" placeholder="Component name (e.g. HRA)" class="!h-9 !rounded-lg min-w-0" />
+                <nz-select [ngModel]="c.type" (ngModelChange)="updateComponent(idx, 'type', $event)" [ngModelOptions]="{standalone: true}" [nzShowSearch]="true" class="!h-9 min-w-0">
                   <nz-option nzLabel="Earning (+)" nzValue="EARNING"></nz-option>
                   <nz-option nzLabel="Deduction (-)" nzValue="DEDUCTION"></nz-option>
                 </nz-select>
-                <div class="w-24 shrink-0 flex items-center gap-1">
-                  <nz-input-number [ngModel]="c.percent" (ngModelChange)="updateComponent(idx, 'percent', $event)" [ngModelOptions]="{standalone: true}" [nzMin]="0" [nzMax]="100" class="!h-8 !rounded-lg !w-full"></nz-input-number>
-                  <span class="text-xs text-gray-400">%</span>
-                </div>
-                <button nz-button nzType="text" nzDanger (click)="removeComponent(idx)" class="shrink-0"><span nz-icon nzType="delete"></span></button>
+                <nz-select
+                  [ngModel]="c.mode" (ngModelChange)="updateComponent(idx, 'mode', $event)" [ngModelOptions]="{standalone: true}"
+                  class="!h-9 min-w-0"
+                >
+                  <nz-option nzLabel="% of basic pay" nzValue="PERCENT"></nz-option>
+                  <nz-option [nzLabel]="'Flat amount (' + currency() + ')'" nzValue="FLAT"></nz-option>
+                </nz-select>
+                @if (c.mode === 'FLAT') {
+                  <nz-input-number [ngModel]="c.amount" (ngModelChange)="updateComponent(idx, 'amount', $event)" [ngModelOptions]="{standalone: true}" [nzMin]="0" [nzPrefix]="currency()" nzPlaceHolder="Amount" class="!h-9 !rounded-lg !w-full min-w-0"></nz-input-number>
+                } @else {
+                  <nz-input-number [ngModel]="c.percent" (ngModelChange)="updateComponent(idx, 'percent', $event)" [ngModelOptions]="{standalone: true}" [nzMin]="0" [nzMax]="100" nzPlaceHolder="%" class="!h-9 !rounded-lg !w-full min-w-0"></nz-input-number>
+                }
+                <button nz-button nzType="text" nzDanger (click)="removeComponent(idx)" class="!h-9 !w-8 !p-0 !inline-flex !items-center !justify-center"><span nz-icon nzType="delete"></span></button>
               </div>
             }
+            </div>
+            @if (hasMoreComponents()) {
+              <div class="pointer-events-none absolute bottom-0 inset-x-0 h-9 bg-gradient-to-t from-white dark:from-gray-900 to-transparent rounded-b-xl flex items-end justify-center">
+                <span
+                  nz-icon nzType="down"
+                  class="scroll-hint-bounce mb-1 flex items-center justify-center w-5 h-5 rounded-full text-xs !text-white !bg-blue-700 shadow-md ring-2 ring-white dark:ring-gray-900"
+                ></span>
+              </div>
+            }
+            </div>
           </div>
 
           <div class="p-3.5 bg-gray-900 text-white dark:bg-gray-800 rounded-2xl flex items-center justify-between text-xs font-semibold">
             <span>Calculated Estimated Net Pay:</span>
             <span class="text-emerald-400 text-sm font-bold">{{ netPayPreview() | currency:'INR':'symbol':'1.0-0' }}</span>
           </div>
-        </div>
-      }
-
-      <!-- STEP 2: Login Credentials -->
-      @if (wizardStep() === 2) {
-        <div class="space-y-4">
-          @if (!editingEmployee()) {
-            <div class="p-3.5 bg-blue-50/50 dark:bg-blue-950/20 rounded-2xl border border-blue-100 dark:border-blue-900/40 space-y-2">
-              <label nz-checkbox formControlName="createLogin">
-                <span class="text-xs font-bold text-blue-900 dark:text-blue-300">Generate Login Credentials</span>
-              </label>
-              <p class="text-[11px] text-gray-500 mb-0">Creates portal access. Username will be generated from name and birthdate.</p>
-            </div>
-          } @else {
-            <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 space-y-3">
-              <div class="text-xs font-bold text-gray-900 dark:text-white">Portal Access Status</div>
-              @if (editingEmployee()?.user; as u) {
-                <div class="text-xs text-gray-600 dark:text-gray-300 space-y-1">
-                  <div>Account linked: <strong class="text-gray-900 dark:text-white">{{ u.email || editingEmployee()?.phone }}</strong></div>
-                  <div>Status: <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Active Login</span></div>
-                </div>
-              } @else {
-                <p class="text-xs text-gray-500">This employee does not have portal login credentials yet.</p>
-                <button nz-button nzType="primary" (click)="generateLogin.emit(editingEmployee()!)" [nzLoading]="creatingLogin()" class="!rounded-xl text-xs font-semibold !bg-blue-600">
-                  <span nz-icon nzType="key"></span> Generate Login Now
-                </button>
-              }
-            </div>
-          }
         </div>
       }
     </form>
@@ -171,7 +238,7 @@
         @if (wizardStep() > 0) {
           <button nz-button nzType="default" (click)="prevStep()" class="!rounded-xl"><span nz-icon nzType="left"></span> Back</button>
         }
-        @if (wizardStep() < 2) {
+        @if (wizardStep() < 1) {
           <button nz-button nzType="primary" (click)="nextStep()" class="!rounded-xl !bg-blue-700 hover:!bg-blue-800">Next <span nz-icon nzType="right"></span></button>
         } @else {
           <button nz-button nzType="primary" (click)="submit()" [nzLoading]="saving()" class="!rounded-xl !bg-emerald-600 hover:!bg-emerald-500">
@@ -179,6 +246,7 @@
           </button>
         }
       </div>
+    </div>
     </div>
   </div>
 </nz-modal>

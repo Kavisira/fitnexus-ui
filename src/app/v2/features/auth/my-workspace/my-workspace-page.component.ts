@@ -250,7 +250,7 @@ import {
                           </div>
                           @for (component of payslip.componentsSnapshot; track component.name) {
                             <div class="flex items-center justify-between text-sm">
-                              <span class="text-gray-600 dark:text-gray-300">{{ component.name }} ({{ component.percent }}%)</span>
+                              <span class="text-gray-600 dark:text-gray-300">{{ component.name }} ({{ component.mode === 'FLAT' ? 'flat' : component.percent + '%' }})</span>
                               <span [class.text-red-500]="component.type === 'DEDUCTION'" class="text-gray-900 dark:text-white">
                                 {{ component.type === 'DEDUCTION' ? '-' : '+' }}{{ component.amount | number: '1.0-2' }}
                               </span>

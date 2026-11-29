@@ -23,31 +23,33 @@ import { Alert, AlertsApiService } from '../../../../core/alerts/alerts-api.serv
     @if (visible()) {
       <nz-modal
         [nzVisible]="true"
-        [nzTitle]="titleTpl"
-        [nzFooter]="footerTpl"
+        nzTitle=""
+        [nzFooter]="null"
         [nzWidth]="560"
         [nzMaskClosable]="false"
+        [nzBodyStyle]="{ 'max-height': 'calc(100vh - 48px)', 'overflow-y': 'auto', padding: '0' }"
         (nzOnCancel)="close()"
       >
-        <ng-template #titleTpl>
-          <span class="inline-flex items-center gap-2">
-            <span nz-icon nzType="notification" class="text-blue-600 dark:text-blue-400"></span>
-            Announcements
-            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">{{ alerts().length }}</span>
-          </span>
-        </ng-template>
+        <ng-container *nzModalContent>
+          <div class="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
+            <span class="flex items-center justify-center w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 shrink-0">
+              <span nz-icon nzType="notification" class="text-base text-blue-600 dark:text-blue-400"></span>
+            </span>
+            <div class="flex-1 min-w-0 flex flex-col">
+              <span class="text-sm font-bold text-gray-800 dark:text-gray-100">Announcements</span>
+              <span class="text-xs text-gray-400 dark:text-gray-500">{{ alerts().length }} pending</span>
+            </div>
+            @if (alerts().length > 1) {
+              <label class="flex items-center gap-2 shrink-0 cursor-pointer">
+                <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">Don't show any again</span>
+                <nz-switch nzSize="small" [ngModel]="allMuted()" (ngModelChange)="setAll($event)"></nz-switch>
+              </label>
+            }
+          </div>
 
-        <div *nzModalContent class="space-y-3">
-          @if (alerts().length > 1) {
-            <label class="flex items-center justify-between gap-3 px-1 pb-2 border-b border-gray-100 dark:border-gray-800 cursor-pointer">
-              <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">Don't show any of these again</span>
-              <nz-switch nzSize="small" [ngModel]="allMuted()" (ngModelChange)="setAll($event)"></nz-switch>
-            </label>
-          }
-
-          <div class="max-h-[55vh] overflow-y-auto space-y-3 pr-1">
+          <div class="p-3 bg-gray-50/60 dark:bg-gray-950/40 space-y-2">
             @for (a of alerts(); track a.id) {
-              <article class="rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40 p-4 transition-opacity" [class.opacity-60]="muted().has(a.id)">
+              <article class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs p-4 transition-opacity" [class.opacity-60]="muted().has(a.id)">
                 <h3 class="text-sm font-bold text-gray-900 dark:text-white m-0">{{ a.title }}</h3>
                 <p class="text-sm leading-relaxed text-gray-700 dark:text-gray-300 mt-1.5 mb-3 whitespace-pre-line">{{ a.message }}</p>
                 <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -63,16 +65,14 @@ import { Alert, AlertsApiService } from '../../../../core/alerts/alerts-api.serv
               </article>
             }
           </div>
-        </div>
 
-        <ng-template #footerTpl>
-          <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
             <span class="text-xs text-gray-500 dark:text-gray-400">
               @if (muted().size) { {{ muted().size }} will be hidden from now on }
             </span>
             <button nz-button nzType="primary" [nzLoading]="saving()" (click)="close()" class="!rounded-xl !bg-blue-700 hover:!bg-blue-800">Got it</button>
           </div>
-        </ng-template>
+        </ng-container>
       </nz-modal>
     }
   `,

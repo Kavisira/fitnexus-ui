@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -9,6 +9,7 @@ import { BranchStore } from '../../../../core/branches/branch-store.service';
 import { ConfirmService } from '../../../../core/confirm/confirm.service';
 import { PermissionsService } from '../../../../core/roles/permissions.service';
 import { ToastService } from '../../../../core/toast/toast.service';
+import { TourService } from '../../../../core/tour/tour.service';
 import { SearchInputComponent } from '../../../shared/components/search-input/search-input.component';
 import { FilterDropdownComponent, FilterOption } from '../../../shared/components/filter-dropdown/filter-dropdown.component';
 import { BranchCardGridComponent } from './components/branch-card-grid.component';
@@ -122,6 +123,8 @@ export class V2BranchesPageComponent implements OnInit {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private tour = inject(TourService);
 
   // Gates every add/edit/activate/deactivate action on this screen — the
   // server re-checks write access on each request regardless
@@ -180,12 +183,18 @@ export class V2BranchesPageComponent implements OnInit {
   readonly isCreatingFirstBranch = computed(() => !this.editingBranch() && this.branches().length === 0);
 
   // Set when firstBranchGuard (core/auth/auth.guard.ts) redirected a
-  // brand-new Owner here because the org has zero branches yet — shows
-  // a one-time explanatory banner instead of the normal empty state.
-  readonly isFirstBranchSetup = signal(false);
+  // brand-new Owner here because the org has zero branches yet. Only
+  // the *arrival* is one-time (read once off the URL); whether the
+  // banner/blink are still showing is re-derived live from the actual
+  // branch count, so the moment the first branch is created they
+  // disappear on their own — previously this was a plain signal set
+  // once in ngOnInit and never revisited, so the banner/blink kept
+  // showing forever even after a branch existed.
+  readonly arrivedAsFirstBranchSetup = signal(false);
+  readonly isFirstBranchSetup = computed(() => this.arrivedAsFirstBranchSetup() && this.branches().length === 0);
 
   ngOnInit(): void {
-    this.isFirstBranchSetup.set(this.route.snapshot.queryParamMap.get('firstBranch') === '1');
+    this.arrivedAsFirstBranchSetup.set(this.route.snapshot.queryParamMap.get('firstBranch') === '1');
     this.load();
   }
 
@@ -207,6 +216,10 @@ export class V2BranchesPageComponent implements OnInit {
 
   onSave(payload: BranchPayload): void {
     const id = this.editingBranch()?.id;
+    // Captured before the save/reload changes branches().length, so we
+    // know definitively this was the org's very first branch, not just
+    // "happens to be zero right now" after some other state change.
+    const wasFirstBranch = this.isCreatingFirstBranch();
     this.saving.set(true);
     this.serverError.set(null);
     const req = id ? this.branchApi.update(id, payload) : this.branchApi.create(payload);
@@ -219,6 +232,15 @@ export class V2BranchesPageComponent implements OnInit {
         // signal locally, so the grid always reflects the latest data
         // (e.g. another branch being demoted from Main) after any save.
         this.load();
+
+        // First-branch walkthrough: deliberately fired here (not on
+        // shell mount, see auth-layout.component.ts) so it only ever
+        // starts once every screen it points at (Plans, Employees,
+        // Members, ...) is actually usable. Navigate to Dashboard
+        // first so the tour has the full sidebar to walk from.
+        if (wasFirstBranch) {
+          this.router.navigateByUrl('/dashboard').then(() => this.tour.maybeStart());
+        }
       },
       error: (err) => {
         this.saving.set(false);

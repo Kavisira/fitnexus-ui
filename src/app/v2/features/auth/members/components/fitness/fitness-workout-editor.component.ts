@@ -14,7 +14,7 @@ import { ExerciseCatalogService } from '../../../../../../core/exercises/exercis
 import { WorkoutPlanExercise } from '../../../../../../core/fitness/fitness-api.service';
 import { ToastService } from '../../../../../../core/toast/toast.service';
 // v1 (PrimeNG) demo popup — shared with the public member page; kept until migrated.
-import { ExerciseDetailsModal } from '../../../../../../shared/exercise-details-modal/exercise-details-modal';
+import { ExerciseDetailsModalComponent } from './exercise-details-modal.component';
 import { DAY_OPTIONS, MemberFitnessStore } from './member-fitness.store';
 
 const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1';
@@ -23,7 +23,7 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
   selector: 'app-fitness-workout-editor',
   imports: [
     FormsModule, NzAlertModule, NzAutocompleteModule, NzButtonModule, NzIconModule, NzInputModule,
-    NzInputNumberModule, NzSelectModule, NzTooltipModule, ExerciseDetailsModal,
+    NzInputNumberModule, NzSelectModule, NzTooltipModule, ExerciseDetailsModalComponent,
   ],
   template: `
     <div class="space-y-4">

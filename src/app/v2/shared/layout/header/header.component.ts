@@ -17,11 +17,10 @@ import { SubscriptionStatusService } from '../../../../core/auth/subscription-st
 import { ToastService } from '../../../../core/toast/toast.service';
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
 
-import { SettingsDialog } from '../../../../shared/settings-dialog/settings-dialog';
-import { VersionDialog } from '../../../../shared/version-dialog/version-dialog';
-import { OrgInfoDialog } from '../../../../shared/org-info-dialog/org-info-dialog';
-// v1 (PrimeNG) bell — kept until it gets an NG-ZORRO version.
-import { NotificationBell } from '../../../../shared/notification-bell/notification-bell';
+import { SettingsDialog } from '../../components/settings-dialog/settings-dialog.component';
+import { VersionDialog } from '../../components/version-dialog/version-dialog.component';
+import { OrgInfoDialog } from '../../components/org-info-dialog/org-info-dialog.component';
+import { NotificationBellComponent } from '../../components/notification-bell/notification-bell.component';
 import { NotificationStore } from '../../../../core/notifications/notification-store.service';
 
 @Component({
@@ -37,7 +36,7 @@ import { NotificationStore } from '../../../../core/notifications/notification-s
     SettingsDialog,
     VersionDialog,
     OrgInfoDialog,
-    NotificationBell,
+    NotificationBellComponent,
   ],
   template: `
     <header class="flex items-center justify-between h-14 px-4 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-10 shrink-0">

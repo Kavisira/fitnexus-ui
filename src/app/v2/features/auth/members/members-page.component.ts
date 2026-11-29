@@ -2,6 +2,9 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { Router } from '@angular/router';
 
 import { MemberStore } from '../../../../core/members/member-store.service';
 import { MemberApiService, Member, MemberPayload, MemberStatus, MetricEntryPayload } from '../../../../core/members/member-api.service';
@@ -31,6 +34,8 @@ import { downloadInvoicePdf, exportMembersToCsv } from './services/member-downlo
     CommonModule,
     NzPaginationModule,
     NzModalModule,
+    NzAlertModule,
+    NzButtonModule,
     MemberFilterBarComponent,
     MemberTableComponent,
     MemberCardGridComponent,
@@ -54,6 +59,7 @@ export class V2MembersPageComponent implements OnInit {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
   private permissions = inject(PermissionsService);
+  private router = inject(Router);
 
   readonly search = signal('');
   readonly selectedBranchIds = signal<string[]>([]);
@@ -80,6 +86,11 @@ export class V2MembersPageComponent implements OnInit {
   readonly canWriteFitness = computed(() => this.permissions.canWrite('FITNESS'));
 
   readonly canWrite = computed(() => this.permissions.canWrite('MEMBERS'));
+  // No membership plan exists yet — Members can't be created without
+  // picking one, so block "Add Member" and point the Owner/staff at
+  // Plans instead of letting them open a form with an unusable
+  // (empty) plan dropdown.
+  readonly hasPlans = computed(() => this.plans().length > 0);
   readonly hasFilters = computed(() => !!this.search() || this.selectedBranchIds().length > 0 || this.selectedStatuses().length > 0 || this.ptOnly());
   readonly memberCards = computed(() => this.memberStore.members().map(m => buildMemberCard(m)));
 
@@ -131,7 +142,16 @@ export class V2MembersPageComponent implements OnInit {
     this.page.set(1);
   }
 
+  goToPlans(): void {
+    this.router.navigateByUrl('/plans');
+  }
+
   openCreate(): void {
+    if (!this.hasPlans()) {
+      this.toast.error('Create at least one membership plan before adding members.');
+      this.router.navigateByUrl('/plans');
+      return;
+    }
     this.editingMember.set(null);
     this.planApi.list().subscribe({ next: p => this.plans.set(p) });
     this.offerApi.list().subscribe({ next: o => this.offers.set(o) });

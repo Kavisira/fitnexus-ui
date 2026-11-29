@@ -2,7 +2,6 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.my-app-dark, .my-app-dark *, .dark, .dark *));
-@import 'primeicons/primeicons.css';
 @import 'driver.js/dist/driver.css';
 @import './app/v2/shared/styles/form-controls.css';
 @import './app/v2/shared/styles/data-table.css';
@@ -71,6 +70,20 @@ nz-date-picker,
    that default blue, no matter what color/background class was on it.
    This block is also un-layered and loads after ng-zorro's CSS, so it
    wins back control for the sidebar specifically. */
+/* Same cascade-layer gotcha as the sidebar <a> fix above, but for plain
+   <button> elements: ng-zorro's base CSS also has an un-layered
+   `button { color: var(--ant-primary-color); ... }` rule, and .anticon
+   inherits color. That silently wins over Tailwind's (layered)
+   text-white / text-gray-400 utilities on any hand-styled button whose
+   color comes only from a Tailwind class — exactly the Role & Permissions
+   matrix's View/Edit toggle buttons. Scoped, un-layered override here. */
+.perm-toggle-btn {
+  color: var(--color-gray-400, #9ca3af);
+}
+.perm-toggle-btn.perm-toggle-on {
+  color: #ffffff;
+}
+
 .app-v2-sidebar-nav a {
   color: var(--color-gray-600, #4b5563);
   background-color: transparent;
@@ -111,6 +124,44 @@ html.my-app-dark .app-v2-sidebar-nav a.nav-item-active {
 .ant-modal-content {
   border-radius: 16px !important;
   overflow: hidden !important;
+}
+
+/* Salary-components list (employee-form-modal) — a permanently visible
+   scrollbar rather than the OS/browser's default auto-hide-until-hover
+   behavior, so a user looking at a short list of components can tell
+   there's more below without having to discover it by scrolling first. */
+.salary-components-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gray-300, #d1d5db) transparent;
+}
+.salary-components-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.salary-components-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.salary-components-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-gray-300, #d1d5db);
+  border-radius: 9999px;
+}
+html.dark .salary-components-scroll,
+html.my-app-dark .salary-components-scroll {
+  scrollbar-color: var(--color-gray-600, #4b5563) transparent;
+}
+html.dark .salary-components-scroll::-webkit-scrollbar-thumb,
+html.my-app-dark .salary-components-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-gray-600, #4b5563);
+}
+
+/* "More components below" hint (employee-form-modal) — a gentle,
+   continuous bounce so the indicator reads as "scroll for more"
+   rather than a static decoration easy to miss. */
+@keyframes scroll-hint-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+.scroll-hint-bounce {
+  animation: scroll-hint-bounce 1.4s ease-in-out infinite;
 }
 
 form nz-select,
@@ -451,41 +502,6 @@ html, body {
   .field-row {
     flex-direction: column;
   }
-}
-
-/* PrimeNG's p-password wrapper doesn't stretch by default — force it (and
-   its inner input) to fill the parent, and keep the show/hide icon pinned
-   inside the input, on the right, like a native input with an inset icon.
-   These are global (not component-scoped) because Angular's view
-   encapsulation can't reach into PrimeNG's internal markup otherwise. */
-.p-password {
-  display: block;
-  width: 100%;
-  position: relative;
-}
-
-.p-password .p-password-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding-right: 2.5rem;
-}
-
-.p-password .p-password-mask-icon,
-.p-password .p-password-unmask-icon {
-  position: absolute;
-  top: 70%;
-  right: 0.75rem;
-  transform: translateY(-50%);
-  cursor: pointer;
-}
-/* Fixed top-right placement for the theme toggle on standalone (noauth)
-   pages that don't have the app header — the header itself lays the
-   toggle out inline instead of using this class. */
-.theme-toggle-fixed {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 1000;
 }
 
 /* ---- driver.js (first-login tour) — restyle the default grey theme to
