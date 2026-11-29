@@ -97,25 +97,36 @@ export class TourService {
     return { popover: { title, description } };
   }
 
+  // Ids used only as tour-anchor selectors, not real PermissionScreen
+  // values (e.g. Roles & Permissions is ownerOnly, not screen-gated) —
+  // these skip the canRead() check entirely below, since the tour as a
+  // whole only ever runs for the Owner (see maybeStart()) and an
+  // ownerOnly nav item is therefore always visible to them regardless.
+  private static readonly OWNER_ONLY_TOUR_IDS = new Set(['ROLE_PERMISSIONS']);
+
   private buildSteps(): DriveStep[] {
     const canRead = (screen: string) => this.permissions.canRead(screen as never);
 
+    // Starts from Plans, not Dashboard/Branches — by the time this
+    // runs (right after the Owner creates their first branch, see
+    // branches-page.component.ts), Branches is already done and
+    // doesn't need its own step anymore.
     const candidates: Array<[string | null, string, string]> = [
-      [null, 'Welcome to FitNexus 👋', "Let's take a quick look around before you get started. You can skip this anytime."],
-      ['[data-tour="nav-DASHBOARD"]', 'Dashboard', 'Your at-a-glance view of the gym — members, revenue, and activity.'],
-      ['[data-tour="nav-BRANCHES"]', 'Branches', 'Start here — create your first branch. Most other screens (Members, Employees) need at least one branch to work with.'],
+      [null, 'Welcome to FitNexus 👋', "You've created your first branch — let's take a quick look at what's next. You can skip this anytime."],
       ['[data-tour="nav-PLANS"]', 'Plans & Offers', 'Define your membership plans and any offers before adding members.'],
-      ['[data-tour="nav-MEMBERS"]', 'Members', 'Add and manage your gym members, their plans, and check-ins here.'],
       ['[data-tour="nav-EMPLOYEES"]', 'Employees', "Add your staff here, and create their logins so they can use FitNexus themselves."],
+      ['[data-tour="nav-MEMBERS"]', 'Members', 'Add and manage your gym members, their plans, and check-ins here.'],
       ['[data-tour="nav-ATTENDANCE"]', 'Attendance', 'Track staff attendance, punches, and biometric devices here.'],
       ['[data-tour="nav-NOTIFICATIONS"]', 'Notifications', 'Configure WhatsApp/notification alerts for your team here.'],
+      ['[data-tour="nav-LEAVES"]', 'Leave Settings', "Set up your team's leave policies and approval rules here."],
+      ['[data-tour="nav-ROLE_PERMISSIONS"]', 'Roles & Permissions', 'Control exactly what each role can see and do across the app.'],
     ];
 
     const steps: DriveStep[] = [];
     for (const [selector, title, description] of candidates) {
       if (selector) {
         const screen = selector.match(/nav-([A-Z_]+)/)?.[1];
-        if (screen && !canRead(screen)) continue;
+        if (screen && !TourService.OWNER_ONLY_TOUR_IDS.has(screen) && !canRead(screen)) continue;
       }
       const built = this.step(selector, title, description);
       if (built) steps.push(built);

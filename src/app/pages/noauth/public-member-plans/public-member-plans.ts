@@ -2,17 +2,17 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { TabsModule } from 'primeng/tabs';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { MessageModule } from 'primeng/message';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { TagModule } from 'primeng/tag';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzTabsModule } from 'ng-zorro-antd/tabs';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzSpinModule } from 'ng-zorro-antd/spin';
+import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import { PublicFitnessApiService, PublicFitnessPlans } from '../../../core/fitness/public-fitness-api.service';
 import { WorkoutPlanExercise } from '../../../core/fitness/fitness-api.service';
-import { ExerciseDetailsModal } from '../../../shared/exercise-details-modal/exercise-details-modal';
+import { ExerciseDetailsModalComponent } from '../../../v2/features/auth/members/components/fitness/exercise-details-modal.component';
 
 /** Public, unauthenticated "my plans" page — a member's diet and
  * workout plan in one page with two tabs, reached via a persistent
@@ -30,17 +30,152 @@ import { ExerciseDetailsModal } from '../../../shared/exercise-details-modal/exe
   imports: [
     CommonModule,
     FormsModule,
-    ButtonModule,
-    CardModule,
-    TabsModule,
-    InputNumberModule,
-    MessageModule,
-    ProgressSpinnerModule,
-    TagModule,
-    ExerciseDetailsModal,
+    NzButtonModule,
+    NzIconModule,
+    NzTabsModule,
+    NzInputNumberModule,
+    NzAlertModule,
+    NzTagModule,
+    NzSpinModule,
+    ExerciseDetailsModalComponent,
   ],
-  templateUrl: './public-member-plans.html',
-  styleUrls: ['./public-member-plans.css'],
+  template: `
+    <div
+      class="h-screen w-full overflow-y-auto flex items-start justify-center px-4 py-8"
+      style="background: linear-gradient(180deg, #eef2ff 0%, #f4f6f9 260px);"
+    >
+      @if (loading()) {
+        <div class="w-full min-h-[60vh] flex items-center justify-center">
+          <nz-spin nzSize="large"></nz-spin>
+        </div>
+      } @else if (errorMessage()) {
+        <div class="w-full min-h-[60vh] flex items-center justify-center">
+          <div class="w-full max-w-[560px]">
+            <nz-alert nzType="error" [nzMessage]="errorMessage()" nzShowIcon class="rounded-xl"></nz-alert>
+          </div>
+        </div>
+      } @else if (plans()) {
+        <div class="w-full max-w-[720px]">
+          <div class="flex items-center gap-3.5 mb-5">
+            <div class="w-12 h-12 rounded-full bg-blue-700 text-white flex items-center justify-center font-bold text-lg shrink-0">
+              {{ plans()!.memberName.charAt(0) }}
+            </div>
+            <h2 class="text-xl font-bold m-0 text-gray-900">{{ plans()!.memberName }}'s Plans</h2>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.06)] overflow-hidden">
+            <nz-tabs [nzTabBarStyle]="{ margin: '0', padding: '0 20px' }">
+              <ng-template #dietTitle><span nz-icon nzType="apple" class="mr-1.5"></span>Diet</ng-template>
+              <ng-template #workoutTitle><span nz-icon nzType="thunderbolt" class="mr-1.5"></span>Workout</ng-template>
+
+              <nz-tab [nzTitle]="dietTitle">
+                <div class="px-5 py-5">
+                  @if (plans()!.diet; as diet) {
+                    <h3 class="text-base font-bold m-0 mb-3 text-gray-900">{{ diet.title }}</h3>
+                    @if (diet.notes) {
+                      <p class="text-sm text-gray-500 mb-3">{{ diet.notes }}</p>
+                    }
+                    @for (item of diet.items; track item.mealLabel) {
+                      <div class="flex gap-4 items-center py-2.5 border-b border-gray-100 last:border-b-0">
+                        <div class="w-[34px] h-[34px] rounded-[10px] bg-blue-50 text-blue-700 flex items-center justify-center font-bold shrink-0">
+                          {{ item.mealLabel.charAt(0) }}
+                        </div>
+                        <div>
+                          <div class="font-semibold text-gray-900">{{ item.mealLabel }}</div>
+                          <div class="text-sm text-gray-500">{{ item.description }}</div>
+                        </div>
+                      </div>
+                    }
+                  } @else {
+                    <nz-alert nzType="info" nzMessage="No diet plan has been assigned yet." nzShowIcon class="rounded-xl"></nz-alert>
+                  }
+                </div>
+              </nz-tab>
+
+              <nz-tab [nzTitle]="workoutTitle">
+                <div class="px-5 py-5">
+                  @if (plans()!.workout; as workout) {
+                    <h3 class="text-base font-bold m-0 mb-3 text-gray-900">{{ workout.title }}</h3>
+                    @if (workout.notes) {
+                      <p class="text-sm text-gray-500 mb-3">{{ workout.notes }}</p>
+                    }
+
+                    @for (group of groupedExercises(); track group.label) {
+                      <div class="mb-2">
+                        <h4 class="mt-4 mb-1.5 text-xs font-bold uppercase tracking-wide text-gray-500 first:mt-1">{{ group.label }}</h4>
+
+                        @for (exercise of group.items; track exercise.id) {
+                          <div class="py-4 border-b border-gray-100 last:border-b-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-2">
+                              <span class="font-semibold text-[1.02rem] text-gray-900">{{ exercise.name }}</span>
+                              <button nz-button nzType="text" nzSize="small" (click)="openDemo(exercise)">
+                                <span nz-icon nzType="video-camera"></span>View demo
+                              </button>
+                              @if (exercise.lastBestWeightKg) {
+                                <nz-tag nzColor="success">PR: {{ exercise.lastBestWeightKg }} kg</nz-tag>
+                              }
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                              <div class="text-sm text-gray-500 mt-0.5">
+                                Target: {{ exercise.targetSets }} sets &times; {{ exercise.targetReps }} reps
+                                @if (exercise.targetWeightKg) {
+                                  <span> @ {{ exercise.targetWeightKg }} kg</span>
+                                }
+                              </div>
+
+                              <div class="mt-3 space-y-1.5">
+                                @for ( draft of logDrafts[exercise.id]; track $index; let si = $index) {
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm text-gray-500 w-14 shrink-0">Set {{ si + 1 }}</span>
+                                    <nz-input-number [(ngModel)]="draft.reps" nzPlaceHolder="Reps" [nzMin]="0" class="!w-24 flex-1 sm:flex-initial"></nz-input-number>
+                                    <nz-input-number
+                                      [(ngModel)]="draft.weightKg"
+                                      nzPlaceHolder="kg"
+                                      [nzMin]="0"
+                                      [nzPrecision]="2"
+                                      class="!w-24 flex-1 sm:flex-initial"
+                                    ></nz-input-number>
+                                    <button
+                                      nz-button
+                                      nzType="default"
+                                      nzSize="small"
+                                      [nzLoading]="logging() === exercise.id + ':' + si"
+                                      (click)="logSet(exercise, si)"
+                                      class="w-full sm:w-auto order-3 sm:order-none"
+                                    >
+                                      Log
+                                    </button>
+                                    @if (logSuccess() === exercise.id + ':' + si) {
+                                      <small class="text-green-600 w-full sm:w-auto order-4 sm:order-none">Logged!</small>
+                                  }
+                                  </div>
+                                }
+                              </div>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  } @else {
+                    <nz-alert nzType="info" nzMessage="No workout plan has been assigned yet." nzShowIcon class="rounded-xl"></nz-alert>
+                  }
+                </div>
+              </nz-tab>
+            </nz-tabs>
+          </div>
+        </div>
+      }
+
+      <app-exercise-details-modal
+        [visible]="demoModalVisible()"
+        (visibleChange)="demoModalVisible.set($event)"
+        [exerciseName]="demoExerciseName()"
+        [imageUrl]="demoImageUrl()"
+        [gender]="plans()?.memberGender ?? null"
+      />
+    </div>
+  `,
 })
 export class PublicMemberPlans implements OnInit {
   private route = inject(ActivatedRoute);

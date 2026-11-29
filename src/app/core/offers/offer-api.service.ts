@@ -18,6 +18,8 @@ export interface Offer {
   flatAmount: string | null;
   extraMonths: number | null;
   isActive: boolean;
+  startDate: string | null;
+  endDate: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,6 +31,8 @@ export interface OfferPayload {
   flatAmount?: number;
   extraMonths?: number;
   isActive?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 /** Thin wrapper over `/api/offers` — the org-wide discount/promo

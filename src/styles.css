@@ -1,6 +1,473 @@
-/* You can add global styles to this file, and also import other style files */
-@import 'primeicons/primeicons.css';
+/* Global styles and CSS libraries */
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.my-app-dark, .my-app-dark *, .dark, .dark *));
 @import 'driver.js/dist/driver.css';
+@import './app/v2/shared/styles/form-controls.css';
+@import './app/v2/shared/styles/data-table.css';
+@import './app/v2/shared/styles/dark-theme.css';
+@import './app/v2/shared/styles/dark-theme-components.css';
+
+:root {
+  /* Refined primary blue — a notch deeper than the flat Tailwind blue-600
+     default, with clearer hover/active steps, so buttons, the sidebar's
+     active state and other accents read as intentional rather than flat. */
+  --ant-primary-color: #1d4ed8;
+  --ant-primary-color-hover: #1e40af;
+  --ant-primary-color-active: #1e3a8a;
+  --ant-primary-color-outline: rgba(29, 78, 216, 0.2);
+  --ant-primary-1: #eff6ff;
+  --ant-primary-2: #dbeafe;
+  --ant-primary-3: #bfdbfe;
+  --ant-primary-4: #60a5fa;
+  --ant-primary-5: #3b82f6;
+  --ant-primary-6: #1d4ed8;
+  --ant-primary-7: #1e40af;
+  --ant-success-color: #16a34a;
+  --ant-warning-color: #f59e0b;
+  --ant-error-color: #dc2626;
+  --ant-info-color: #1d4ed8;
+}
+
+html.my-app-dark,
+html.dark {
+  color-scheme: dark;
+  background-color: #030712 !important;
+  color: #f3f4f6 !important;
+}
+
+/* Headings in Dark Mode - Overrides Ant Design's rgba(0,0,0,0.85) defaults */
+html.my-app-dark h1,
+html.my-app-dark h2,
+html.my-app-dark h3,
+html.my-app-dark h4,
+html.my-app-dark h5,
+html.my-app-dark h6,
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark h5,
+html.dark h6 {
+  color: #f9fafb !important;
+}
+
+/* Number-input sizing lives in app/v2/shared/styles/form-controls.css */
+
+nz-date-picker,
+.ant-picker {
+  width: 100% !important;
+  display: flex !important;
+}
+
+/* ng-zorro-antd's base reset sets every <a> to the theme's primary blue
+   via a plain, UN-layered `a { color: var(--ant-primary-color); ... }`
+   rule (ng-zorro-antd.variable.min.css, loaded before this file). Per the
+   CSS cascade-layers spec, any un-layered rule beats ANY rule inside a
+   @layer — including Tailwind's utility classes — regardless of
+   specificity. So a bare <a> styled only with a Tailwind text-color
+   class (exactly what the v2 sidebar's nav links are) always rendered
+   that default blue, no matter what color/background class was on it.
+   This block is also un-layered and loads after ng-zorro's CSS, so it
+   wins back control for the sidebar specifically. */
+/* Same cascade-layer gotcha as the sidebar <a> fix above, but for plain
+   <button> elements: ng-zorro's base CSS also has an un-layered
+   `button { color: var(--ant-primary-color); ... }` rule, and .anticon
+   inherits color. That silently wins over Tailwind's (layered)
+   text-white / text-gray-400 utilities on any hand-styled button whose
+   color comes only from a Tailwind class — exactly the Role & Permissions
+   matrix's View/Edit toggle buttons. Scoped, un-layered override here. */
+.perm-toggle-btn {
+  color: var(--color-gray-400, #9ca3af);
+}
+.perm-toggle-btn.perm-toggle-on {
+  color: #ffffff;
+}
+
+.app-v2-sidebar-nav a {
+  color: var(--color-gray-600, #4b5563);
+  background-color: transparent;
+}
+.app-v2-sidebar-nav a:hover {
+  color: var(--color-gray-900, #111827);
+  background-color: var(--color-gray-100, #f3f4f6);
+}
+.app-v2-sidebar-nav a.nav-item-active:hover {
+  /* Active item stays on its own tint on hover, not the neutral gray. */
+  background-color: rgba(29, 78, 216, 0.18);
+}
+.app-v2-sidebar-nav a.nav-item-active {
+  color: var(--color-blue-800, #1e40af);
+  background-color: rgba(29, 78, 216, 0.15);
+}
+html.dark .app-v2-sidebar-nav a,
+html.my-app-dark .app-v2-sidebar-nav a {
+  color: var(--color-gray-300, #d1d5db);
+}
+html.dark .app-v2-sidebar-nav a:hover,
+html.my-app-dark .app-v2-sidebar-nav a:hover {
+  color: #ffffff;
+  background-color: var(--color-gray-800, #1f2937);
+}
+html.dark .app-v2-sidebar-nav a.nav-item-active:hover,
+html.my-app-dark .app-v2-sidebar-nav a.nav-item-active:hover {
+  background-color: rgba(96, 165, 250, 0.25);
+}
+html.dark .app-v2-sidebar-nav a.nav-item-active,
+html.my-app-dark .app-v2-sidebar-nav a.nav-item-active {
+  color: var(--color-blue-300, #93c5fd);
+  background-color: rgba(96, 165, 250, 0.2);
+}
+
+/* Ant Modal — rounded corners everywhere, with the content clipped so a
+   full-bleed header/footer inside a modal doesn't poke out past the radius. */
+.ant-modal-content {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+/* Salary-components list (employee-form-modal) — a permanently visible
+   scrollbar rather than the OS/browser's default auto-hide-until-hover
+   behavior, so a user looking at a short list of components can tell
+   there's more below without having to discover it by scrolling first. */
+.salary-components-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gray-300, #d1d5db) transparent;
+}
+.salary-components-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.salary-components-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.salary-components-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-gray-300, #d1d5db);
+  border-radius: 9999px;
+}
+html.dark .salary-components-scroll,
+html.my-app-dark .salary-components-scroll {
+  scrollbar-color: var(--color-gray-600, #4b5563) transparent;
+}
+html.dark .salary-components-scroll::-webkit-scrollbar-thumb,
+html.my-app-dark .salary-components-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-gray-600, #4b5563);
+}
+
+/* "More components below" hint (employee-form-modal) — a gentle,
+   continuous bounce so the indicator reads as "scroll for more"
+   rather than a static decoration easy to miss. */
+@keyframes scroll-hint-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+.scroll-hint-bounce {
+  animation: scroll-hint-bounce 1.4s ease-in-out infinite;
+}
+
+form nz-select,
+form .ant-select,
+.ant-modal-body nz-select,
+.ant-modal-body .ant-select,
+.grid nz-select,
+.grid .ant-select {
+  width: 100% !important;
+}
+
+/* Ant Inputs */
+html.my-app-dark .ant-input,
+html.my-app-dark .ant-input-password,
+html.my-app-dark .ant-input-wrapper,
+html.my-app-dark .ant-input-number,
+html.dark .ant-input,
+html.dark .ant-input-password,
+html.dark .ant-input-wrapper,
+html.dark .ant-input-number {
+  background-color: #111827 !important;
+  border-color: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+html.my-app-dark .ant-input-number-input,
+html.dark .ant-input-number-input {
+  color: #f3f4f6 !important;
+}
+
+html.my-app-dark .ant-input::placeholder,
+html.dark .ant-input::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Ant Select */
+/* Ant Select — light mode. The dropdown panel is rendered into a CDK
+   overlay appended to <body>, outside any component's scoped styles, so
+   it needs its own explicit rules here to look deliberate rather than
+   bare/unstyled. */
+.ant-select-dropdown {
+  border-radius: 0.75rem !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+  padding: 0.35rem !important;
+}
+
+.ant-select-item {
+  border-radius: 0.5rem !important;
+  padding: 0.4rem 0.7rem !important;
+  font-size: 0.85rem !important;
+  min-height: auto !important;
+}
+
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: #eff6ff !important;
+}
+
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+  font-weight: 600 !important;
+}
+
+html.my-app-dark .ant-select-selector,
+html.dark .ant-select-selector {
+  background-color: #111827 !important;
+  border-color: #374151 !important;
+  color: #f3f4f6 !important;
+  border-radius: 0.75rem !important;
+}
+
+html.my-app-dark .ant-select:hover .ant-select-selector,
+html.dark .ant-select:hover .ant-select-selector,
+html.my-app-dark .ant-select-focused .ant-select-selector,
+html.dark .ant-select-focused .ant-select-selector {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+}
+
+html.my-app-dark .ant-select-selection-item,
+html.dark .ant-select-selection-item {
+  color: #f3f4f6 !important;
+}
+
+html.my-app-dark .ant-select-selection-placeholder,
+html.dark .ant-select-selection-placeholder {
+  color: #9ca3af !important;
+}
+
+html.my-app-dark .ant-select-arrow,
+html.dark .ant-select-arrow {
+  color: #9ca3af !important;
+}
+
+html.my-app-dark .ant-select-dropdown,
+html.dark .ant-select-dropdown {
+  background-color: #1f2937 !important;
+  border: 1px solid #374151 !important;
+  color: #f3f4f6 !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.my-app-dark .ant-select-item,
+html.dark .ant-select-item {
+  color: #f3f4f6 !important;
+}
+
+html.my-app-dark .ant-select-item-option-active:not(.ant-select-item-option-disabled),
+html.dark .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: #374151 !important;
+  color: #ffffff !important;
+}
+
+html.my-app-dark .ant-select-item-option-selected:not(.ant-select-item-option-disabled),
+html.dark .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: rgba(37, 99, 235, 0.25) !important;
+  color: #60a5fa !important;
+  font-weight: 600 !important;
+}
+
+/* Ant Dropdown Menu */
+.ant-dropdown-menu {
+  background-color: #ffffff !important;
+  border: 1px solid #f1f5f9 !important;
+  border-radius: 0.75rem !important;
+  padding: 0.35rem !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+}
+
+.ant-dropdown-menu-item {
+  border-radius: 0.5rem !important;
+  padding: 0.5rem 0.85rem !important;
+  font-size: 0.84rem !important;
+  font-weight: 450 !important;
+  color: #334155 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+  transition: all 0.15s ease-in-out !important;
+}
+
+.ant-dropdown-menu-item .ant-menu-title-content {
+  display: inline-flex !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+.ant-dropdown-menu-item .anticon,
+.ant-dropdown-menu-item .ant-menu-title-content .anticon {
+  font-size: 0.95rem !important;
+  color: #64748b !important;
+  margin-right: 0.75rem !important;
+  flex-shrink: 0 !important;
+}
+
+.ant-dropdown-menu-item:hover {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.ant-dropdown-menu-item:hover .anticon,
+.ant-dropdown-menu-item:hover .ant-menu-title-content .anticon {
+  color: #334155 !important;
+}
+
+.ant-dropdown-menu-item-divider {
+  background-color: #f1f5f9 !important;
+  margin: 0.35rem 0 !important;
+}
+
+html.my-app-dark .ant-dropdown-menu,
+html.dark .ant-dropdown-menu {
+  background-color: #1f2937 !important;
+  border: 1px solid #374151 !important;
+  color: #f3f4f6 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.my-app-dark .ant-dropdown-menu-item,
+html.dark .ant-dropdown-menu-item {
+  color: #e2e8f0 !important;
+}
+
+html.my-app-dark .ant-dropdown-menu-item:hover,
+html.dark .ant-dropdown-menu-item:hover {
+  background-color: #374151 !important;
+  color: #ffffff !important;
+}
+
+html.my-app-dark .ant-dropdown-menu-item .anticon,
+html.dark .ant-dropdown-menu-item .anticon,
+html.my-app-dark .ant-dropdown-menu-item .ant-menu-title-content .anticon,
+html.dark .ant-dropdown-menu-item .ant-menu-title-content .anticon {
+  color: #94a3b8 !important;
+}
+
+html.my-app-dark .ant-dropdown-menu-item:hover .anticon,
+html.dark .ant-dropdown-menu-item:hover .anticon,
+html.my-app-dark .ant-dropdown-menu-item:hover .ant-menu-title-content .anticon,
+html.dark .ant-dropdown-menu-item:hover .ant-menu-title-content .anticon {
+  color: #ffffff !important;
+}
+
+html.my-app-dark .ant-dropdown-menu-item-divider,
+html.dark .ant-dropdown-menu-item-divider {
+  background-color: #374151 !important;
+}
+
+/* Ant Table Alignment Fixes */
+.ant-table-thead > tr > th {
+  font-size: 0.72rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  font-weight: 600 !important;
+  color: #6b7280 !important;
+  background-color: rgba(249, 250, 251, 0.7) !important;
+}
+
+html.my-app-dark .ant-table-thead > tr > th,
+html.dark .ant-table-thead > tr > th {
+  background-color: rgba(31, 41, 55, 0.5) !important;
+  color: #9ca3af !important;
+}
+
+.ant-table-cell[nzAlign="center"],
+th.text-center,
+td.text-center {
+  text-align: center !important;
+}
+
+.ant-table-cell[nzAlign="right"],
+th.text-right,
+td.text-right {
+  text-align: right !important;
+}
+
+.ant-table-cell[nzAlign="left"],
+th.text-left,
+td.text-left {
+  text-align: left !important;
+}
+
+/* Ant Buttons */
+html.my-app-dark .ant-btn-default,
+html.dark .ant-btn-default {
+  background-color: #1f2937 !important;
+  border-color: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+html.my-app-dark .ant-btn-default:hover,
+html.dark .ant-btn-default:hover {
+  background-color: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #ffffff !important;
+}
+
+/* Ant Text Buttons (Header icon buttons, modal close, card fullscreen, etc.) */
+html.my-app-dark .ant-btn-text,
+html.dark .ant-btn-text {
+  color: #f3f4f6 !important;
+}
+
+html.my-app-dark .ant-btn-text:hover,
+html.dark .ant-btn-text:hover,
+html.my-app-dark .ant-btn-text:focus,
+html.dark .ant-btn-text:focus {
+  color: #60a5fa !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Ant Modal */
+html.my-app-dark .ant-modal-content,
+html.dark .ant-modal-content {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+  border: 1px solid #374151 !important;
+}
+
+html.my-app-dark .ant-modal-header,
+html.dark .ant-modal-header {
+  background-color: #111827 !important;
+  border-bottom-color: #374151 !important;
+}
+
+html.my-app-dark .ant-modal-title,
+html.dark .ant-modal-title {
+  color: #f9fafb !important;
+}
+
+html.my-app-dark .ant-modal-close,
+html.dark .ant-modal-close {
+  color: #9ca3af !important;
+}
+
+html.my-app-dark .ant-modal-close:hover,
+html.dark .ant-modal-close:hover {
+  color: #ffffff !important;
+}
+
+/* Ant Spin */
+html.my-app-dark .ant-spin-dot-item,
+html.dark .ant-spin-dot-item {
+  background-color: #3b82f6 !important;
+}
 
 html {
     /* Standard browser default — most components size themselves in
@@ -35,184 +502,6 @@ html, body {
   .field-row {
     flex-direction: column;
   }
-}
-
-/* PrimeNG's p-password wrapper doesn't stretch by default — force it (and
-   its inner input) to fill the parent, and keep the show/hide icon pinned
-   inside the input, on the right, like a native input with an inset icon.
-   These are global (not component-scoped) because Angular's view
-   encapsulation can't reach into PrimeNG's internal markup otherwise. */
-.p-password {
-  display: block;
-  width: 100%;
-  position: relative;
-}
-
-.p-password .p-password-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding-right: 2.5rem;
-}
-
-.p-password .p-password-mask-icon,
-.p-password .p-password-unmask-icon {
-  position: absolute;
-  top: 70%;
-  right: 0.75rem;
-  transform: translateY(-50%);
-  cursor: pointer;
-}
-/* Fixed top-right placement for the theme toggle on standalone (noauth)
-   pages that don't have the app header — the header itself lays the
-   toggle out inline instead of using this class. */
-.theme-toggle-fixed {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 1000;
-}
-
-/* ---------------------------------------------------------------------
-   Shared data-table look — the single place that defines how every
-   p-table in the app looks (Branches today; Members/Employees/Leads/
-   Attendance as those pages get built). Changing a table's appearance
-   app-wide means editing ONLY this block, never a per-page stylesheet.
-
-   Usage in any feature component's template — use the shared
-   <app-table-card> wrapper (shared/table-card), never a hand-rolled
-   <div>: it's a thin wrapper around PrimeNG's own p-card, so the "card
-   panel" itself is a real PrimeNG component (not custom-built markup):
-
-     <app-table-card>
-       <p-table styleClass="app-table" [scrollable]="true" ...>
-         ...
-       </p-table>
-     </app-table-card>
-
-   Also used (without the .app-table rules below applying) by pages that
-   wrap something other than a table in the same card shell — e.g.
-   Branches' card grid — since the point of this wrapper is "the one
-   card look/behavior for a page's main content panel", not specifically
-   "table wrapper".
-
-   Global (not component-scoped via ::ng-deep in each page) for the same
-   reason as the p-password overrides above: Angular's view encapsulation
-   can't reach PrimeNG's internal markup, and a global rule here is what
-   makes the style automatically apply to every future page without each
-   one re-declaring its own CSS or markup.
-
-   Sizing behavior: the card fills all the vertical space its page gives
-   it (the page itself must be a full-height flex column that never
-   scrolls — see .app-content in layout.css, and each page's own root
-   element, e.g. .branches-page) instead of scrolling the whole page.
-   Only the content inside (a table's row area, or a card grid) scrolls
-   internally once it overflows.
-
-   .app-table-card is the class on PrimeNG's <p-card> root element
-   itself (p-card + p-component + this class, all on one host element) —
-   the nested .p-card-body / .p-card-content rules below are PrimeNG's
-   own wrapper divs around whatever's projected inside. */
-.app-table-card {
-  border-radius: 16px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.app-table-card .p-card-body,
-.app-table-card .p-card-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.app-table-card .p-card-content {
-  padding: 0;
-}
-
-.app-table-card .app-table {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.app-table-card .app-table .p-datatable {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.app-table-card .app-table .p-datatable-table-container {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.app-table-card .app-table .p-paginator {
-  flex-shrink: 0;
-}
-
-.app-table-card .app-table .p-datatable-thead > tr > th {
-  background: var(--p-primary-50, #eff6ff);
-  color: var(--p-primary-800, #1e40af);
-  font-weight: 700;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  border-bottom: 2px solid var(--p-primary-200, #bfdbfe);
-}
-
-.app-table-card .app-table .p-datatable-tbody > tr {
-  transition: background-color 0.15s ease;
-}
-
-.app-table-card .app-table .p-datatable-tbody > tr > td {
-  padding-top: 0.9rem;
-  padding-bottom: 0.9rem;
-}
-
-.app-table-card .app-table .p-paginator {
-  border-top: 1px solid var(--p-content-border-color, #e5e7eb);
-  background: transparent;
-}
-
-.app-table-card .table-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.25rem 0;
-}
-
-.app-table-card .table-caption .search-field {
-  min-width: 260px;
-}
-
-.app-table-card .table-caption .search-field input {
-  width: 100%;
-}
-
-.app-table-card .table-empty-cell {
-  text-align: center;
-  padding: 2.5rem 0;
-  color: var(--p-text-muted-color, #6b7280);
-}
-
-/* No hand-rolled dark-mode background/shadow override here — the card's
-   surface color comes from PrimeNG's own Card theming (darkModeSelector
-   is configured in app.config.ts), so it already adapts. Only the table
-   header tint below still needs an explicit dark-mode value since it
-   uses our brand blue, not a card token. */
-html.my-app-dark .app-table-card .app-table .p-datatable-thead > tr > th {
-  background: rgba(37, 99, 235, 0.18);
-  color: var(--p-primary-200, #bfdbfe);
-  border-bottom-color: rgba(37, 99, 235, 0.35);
 }
 
 /* ---- driver.js (first-login tour) — restyle the default grey theme to
