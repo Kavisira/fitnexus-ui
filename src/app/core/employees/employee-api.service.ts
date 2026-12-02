@@ -19,14 +19,18 @@ export interface JobTitle {
 export type SalaryComponentType = 'EARNING' | 'DEDUCTION';
 
 // One configurable line in an employee's salary structure — always a
-// percentage of basicPay (see the backend SalaryComponent model
-// comment for why: no per-component base, no shared template by role
-// or branch — every employee's structure is entirely their own).
+// Either a percentage of basicPay (mode PERCENT, the default — see
+// the backend SalaryComponent model comment for why there's no
+// per-component base or shared template: every employee's structure
+// is entirely their own) or a flat rupee amount independent of
+// basicPay (mode FLAT).
 export interface SalaryComponent {
   id?: string;
   name: string;
   type: SalaryComponentType;
+  mode: 'PERCENT' | 'FLAT';
   percent: number | string;
+  amount?: number | string;
 }
 
 export interface EmployeeActivity {

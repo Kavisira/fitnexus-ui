@@ -18,6 +18,10 @@ export interface Plan {
   name: string;
   price: string; // Prisma Decimal serializes as a string over HTTP
   duration: PlanDuration;
+  // Both optional — null startDate means available immediately, null
+  // endDate means it never expires.
+  startDate: string | null;
+  endDate: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +31,8 @@ export interface PlanPayload {
   name: string;
   price: number;
   duration: PlanDuration;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 /** Thin wrapper over the NestJS `/api/plans` endpoints — mirrors

@@ -1,0 +1,89 @@
+<div class="min-h-screen w-full bg-gray-50 dark:bg-gray-900 px-4 py-10">
+  <div class="fixed top-4 right-4 z-50">
+    <app-theme-toggle></app-theme-toggle>
+  </div>
+
+  <div class="max-w-5xl mx-auto flex flex-col gap-6">
+    <div class="text-center flex flex-col gap-1.5">
+      <h1 class="text-2xl font-bold m-0 text-gray-900 dark:text-white">Choose your plan</h1>
+      @if (isOwner) {
+        <p class="text-sm m-0 text-gray-500 dark:text-gray-400 max-w-xl mx-auto">
+          Every plan starts with a free 30-day trial, scoped to the plan you pick — no card required. You can switch to a different fitting plan anytime during the trial.
+        </p>
+      } @else {
+        <p class="text-sm m-0 text-gray-500 dark:text-gray-400 max-w-xl mx-auto">
+          Your organization's owner still needs to pick a plan before this account can continue. Please check with them.
+        </p>
+      }
+    </div>
+
+    @if (isOwner) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        @for (t of tiers; track t.tier) {
+          <div
+            class="relative flex flex-col rounded-xl border bg-white dark:bg-gray-800/60 shadow-xs p-4 transition-all"
+            [class.border-blue-600]="t.popular"
+            [class.border-gray-200]="!t.popular"
+            [class.dark:border-gray-700]="!t.popular"
+          >
+            @if (t.popular) {
+              <span class="absolute -top-2 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full !bg-blue-700 text-white">Recommended</span>
+            }
+
+            <div class="flex items-center justify-center w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-900/30 mb-2">
+              <span nz-icon [nzType]="t.icon" class="!text-base text-blue-600 dark:text-blue-300"></span>
+            </div>
+            <h3 class="text-sm font-bold m-0 text-gray-900 dark:text-white">{{ t.label }}</h3>
+            <p class="text-xs m-0 mt-0.5 text-gray-500 dark:text-gray-400 leading-snug">{{ t.tagline }}</p>
+
+            <div class="mt-2.5">
+              <span class="text-xl font-bold text-gray-900 dark:text-white">₹{{ t.monthlyPriceInr | number }}</span>
+              <span class="text-xs text-gray-400">/ month</span>
+            </div>
+
+            <ul class="mt-2.5 space-y-1 text-xs text-gray-600 dark:text-gray-300 flex-1">
+              <li class="flex items-center gap-1.5">
+                <span nz-icon nzType="check" class="text-green-600 shrink-0"></span>
+                {{ t.maxBranches === 1 ? '1 branch' : t.maxBranches + ' branches' }}
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span nz-icon nzType="check" class="text-green-600 shrink-0"></span>
+                Up to {{ t.maxMembers | number }} members
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span nz-icon nzType="check" class="text-green-600 shrink-0"></span>
+                Up to {{ t.maxEmployees }} employees
+              </li>
+              <li class="flex items-center gap-1.5" [class.text-gray-400]="!t.biometricAttendance" [class.dark:text-gray-500]="!t.biometricAttendance">
+                <span nz-icon [nzType]="t.biometricAttendance ? 'check' : 'close'" [class.text-green-600]="t.biometricAttendance" class="shrink-0"></span>
+                Biometric attendance
+              </li>
+            </ul>
+
+            <button
+              nz-button nzType="primary" type="button"
+              [nzLoading]="selecting() === t.tier"
+              [disabled]="selecting() !== null"
+              class="!bg-blue-700 hover:!bg-blue-800 !rounded-lg w-full mt-3"
+              (click)="choose(t.tier)"
+            >
+              {{ selecting() === t.tier ? 'Starting…' : 'Start free trial' }}
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="text-sm font-bold text-gray-900 dark:text-white">Running a large chain?</span>
+          <span class="text-xs text-gray-500 dark:text-gray-400">Enterprise is a custom plan with no fixed caps — set up by our team, not through self-serve checkout.</span>
+        </div>
+        <a href="mailto:support@fitnexus.app" nz-button nzType="default" class="!rounded-lg shrink-0">Contact sales →</a>
+      </div>
+    }
+
+    <div class="text-center">
+      <button nz-button nzType="text" type="button" class="!text-gray-500 dark:!text-gray-400" (click)="logout()">Log out</button>
+    </div>
+  </div>
+</div>

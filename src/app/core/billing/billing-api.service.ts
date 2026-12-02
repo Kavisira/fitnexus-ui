@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../config/api.config';
 
 export type SubscriptionTier = 'STARTER' | 'PLUS' | 'GROWTH' | 'PRO' | 'SCALE' | 'ENTERPRISE';
 
-export type BillingCycle = 'MONTHLY' | 'ANNUAL';
+export type BillingCycle = 'MONTHLY' | 'QUARTERLY' | 'HALF_YEARLY' | 'ANNUAL';
 
 export interface SubscriptionSummary {
   tier: SubscriptionTier | null;
@@ -20,6 +20,19 @@ export interface SubscriptionSummary {
 export interface CheckoutResponse {
   subscriptionSessionId: string;
   cfSubscriptionId: string;
+}
+
+export interface TierOverage {
+  branches: number;
+  members: number;
+  employees: number;
+  biometricConflict: boolean;
+}
+
+export interface EligibleTierRow {
+  tier: SubscriptionTier;
+  eligible: boolean;
+  overage: TierOverage;
 }
 
 export type SubscriptionEventOutcome = 'SUCCESS' | 'FAILED' | 'INFO';
@@ -79,9 +92,10 @@ export class BillingApiService {
    * members/employees already created, plus whether biometric
    * attendance is already in use) — see BillingService.eligibleTiers
    * on the backend. Drives the "doesn't fit your current usage"
-   * disabled state on the pricing cards. */
-  eligibleTiers(): Observable<{ tier: SubscriptionTier; eligible: boolean }[]> {
-    return this.http.get<{ tier: SubscriptionTier; eligible: boolean }[]>(`${this.base}/eligible-tiers`);
+   * disabled state on the pricing cards, and the per-category overage
+   * breakdown shown when a downgrade target doesn't fit. */
+  eligibleTiers(): Observable<EligibleTierRow[]> {
+    return this.http.get<EligibleTierRow[]>(`${this.base}/eligible-tiers`);
   }
 
   /** Changes which tier a still-TRIALING org's trial is scoped to —

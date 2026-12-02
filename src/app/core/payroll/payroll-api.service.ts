@@ -7,6 +7,7 @@ import { API_BASE_URL } from '../config/api.config';
 export interface PayslipComponentRow {
   name: string;
   type: 'EARNING' | 'DEDUCTION';
+  mode: 'PERCENT' | 'FLAT';
   percent: number;
   amount: number;
 }

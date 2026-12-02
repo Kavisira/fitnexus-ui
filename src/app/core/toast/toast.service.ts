@@ -1,26 +1,28 @@
 import { Injectable, inject } from '@angular/core';
-import { MessageService } from 'primeng/api';
+import { NzMessageService } from 'ng-zorro-antd/message';
 
 /** Single place all features call to show a toast, so success/error/warning
- * messages look and behave the same everywhere instead of each page
- * wiring PrimeNG's MessageService directly. */
+ * messages look and behave the same everywhere. Backed by NG-ZORRO's message
+ * service on every page (including v1 screens still awaiting migration). */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-  private messageService = inject(MessageService);
+  private nzMessage = inject(NzMessageService);
 
-  success(detail: string, summary = 'Success'): void {
-    this.messageService.add({ severity: 'success', summary, detail, life: 4000 });
+  // `summary` is kept for API compatibility with existing callers; NG-ZORRO
+  // messages are single-line, so only the detail text is shown.
+  success(detail: string, _summary = 'Success'): void {
+    this.nzMessage.success(detail);
   }
 
-  error(detail: string, summary = 'Error'): void {
-    this.messageService.add({ severity: 'error', summary, detail, life: 6000 });
+  error(detail: string, _summary = 'Error'): void {
+    this.nzMessage.error(detail);
   }
 
-  warn(detail: string, summary = 'Warning'): void {
-    this.messageService.add({ severity: 'warn', summary, detail, life: 5000 });
+  warn(detail: string, _summary = 'Warning'): void {
+    this.nzMessage.warning(detail);
   }
 
-  info(detail: string, summary = 'Info'): void {
-    this.messageService.add({ severity: 'info', summary, detail, life: 4000 });
+  info(detail: string, _summary = 'Info'): void {
+    this.nzMessage.info(detail);
   }
 }

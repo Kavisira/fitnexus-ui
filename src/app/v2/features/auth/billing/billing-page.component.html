@@ -1,0 +1,278 @@
+<div class="flex flex-col flex-1 min-w-0 gap-3">
+  @if (syncing()) {
+    <nz-alert nzType="info" nzShowIcon [nzMessage]="'Confirming your payment with Cashfree…'" class="!rounded-lg shrink-0"></nz-alert>
+  }
+
+  @if (loading()) {
+    <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs p-4">
+      <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 2 }"></nz-skeleton>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs p-4">
+          <nz-skeleton [nzActive]="true" [nzParagraph]="{ rows: 3 }"></nz-skeleton>
+        </div>
+      }
+    </div>
+  } @else {
+    <!-- Top bar -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div>
+        <h1 class="text-lg font-bold m-0 leading-tight text-gray-900 dark:text-white">Billing</h1>
+        <p class="text-xs m-0 mt-0.5 text-gray-500 dark:text-gray-400">Manage your FitNexus subscription and plan.</p>
+      </div>
+      <button nz-button nzType="default" type="button" class="!rounded-lg" (click)="openHistory()">
+        <span nz-icon nzType="field-time"></span>
+        View payment history
+      </button>
+    </div>
+
+    <!-- Current plan summary -->
+    <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs px-4 py-2.5 transition-shadow duration-200 hover:shadow-sm">
+      <div class="flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Your plan</span>
+          <span class="text-base font-bold text-gray-900 dark:text-white">{{ status()?.tier ?? 'Free trial' }}</span>
+          <nz-tag [nzColor]="statusColor()" class="!m-0">{{ statusLabel() }}</nz-tag>
+          @if (status()?.isExpired) {
+            <span nz-icon nzType="exclamation-circle" class="text-red-500"></span>
+          }
+        </div>
+
+        <div class="flex items-center gap-2 min-w-[14rem] flex-1 sm:flex-none sm:w-64">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <span class="truncate">
+                {{ status()?.tier ? 'Billing period ends' : 'Trial ends' }} {{ expiryLabel() }}
+                @if (daysRemaining() !== null) {
+                  · {{ daysRemaining() }}{{ daysRemaining()! >= 0 ? ' days left' : ' days overdue' }}
+                }
+              </span>
+              <span [class.text-red-500]="status()?.isExpired" class="font-semibold shrink-0 ml-2">{{ daysRemainingPercent() | number: '1.0-0' }}%</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all"
+                [class.bg-red-500]="status()?.isExpired"
+                [class.!bg-blue-700]="!status()?.isExpired"
+                [style.width.%]="daysRemainingPercent()"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      @if (status()?.isExpired) {
+        <nz-alert
+          nzType="warning"
+          nzShowIcon
+          nzMessage="Your subscription has ended — choose a plan below to regain full access. Every write action is paused until then."
+          class="!mt-2.5 !rounded-lg !py-1.5"
+        ></nz-alert>
+      }
+    </div>
+
+    <!-- Pricing -->
+    <div class="flex items-start justify-between gap-3 flex-wrap mt-1">
+      <div class="min-w-0">
+        <h2 class="text-sm font-bold m-0 text-gray-900 dark:text-white">Choose your plan</h2>
+        <p class="text-xs m-0 mt-0.5 text-gray-500 dark:text-gray-400 max-w-xl">
+          Pricing scales with branches, members and employees together.
+          @if (isTrialing()) {
+            You're on a free trial — switch freely between any plan that fits what you already have.
+          } @else {
+            Upgrades only; you can always move up, never down.
+          }
+        </p>
+      </div>
+
+      <div class="flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-700 p-0.5 shrink-0 flex-wrap">
+        @for (c of cycleOptions; track c.value) {
+          <button
+            type="button"
+            class="px-3 py-1 rounded-md text-xs font-semibold transition-colors flex items-center gap-1"
+            [class.!bg-blue-700]="billingCycle() === c.value"
+            [class.text-white]="billingCycle() === c.value"
+            [class.text-gray-600]="billingCycle() !== c.value"
+            [class.dark:text-gray-300]="billingCycle() !== c.value"
+            (click)="billingCycle.set(c.value)"
+          >
+            {{ c.label }}
+            @if (discountBadgeFor(c.value); as badge) {
+              <span
+                class="text-[10px] px-1 py-0.5 rounded"
+                [class.bg-green-100]="billingCycle() !== c.value"
+                [class.text-green-700]="billingCycle() !== c.value"
+                [class.dark:bg-green-900]="billingCycle() !== c.value"
+                [class.dark:text-green-300]="billingCycle() !== c.value"
+                [class.bg-white]="billingCycle() === c.value"
+                [class.text-blue-700]="billingCycle() === c.value"
+              >{{ badge }}</span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @for (t of tiers; track t.tier) {
+        <div
+          class="group relative flex flex-col rounded-xl border bg-white dark:bg-gray-800/60 shadow-xs p-4 transition-all duration-200"
+          [class.border-blue-600]="isCurrentTier(t.tier)"
+          [class.ring-1]="isCurrentTier(t.tier)"
+          [class.ring-blue-600/15]="isCurrentTier(t.tier)"
+          [class.border-gray-200]="!isCurrentTier(t.tier)"
+          [class.dark:border-gray-700]="!isCurrentTier(t.tier)"
+          [class.hover:-translate-y-1]="!isCurrentTier(t.tier)"
+          [class.hover:shadow-lg]="!isCurrentTier(t.tier)"
+          [class.hover:border-blue-300]="!isCurrentTier(t.tier)"
+          [class.dark:hover:border-blue-700]="!isCurrentTier(t.tier)"
+          [class.bg-gradient-to-b]="t.popular && !isCurrentTier(t.tier)"
+          [class.from-blue-50/70]="t.popular && !isCurrentTier(t.tier)"
+          [class.to-white]="t.popular && !isCurrentTier(t.tier)"
+          [class.dark:from-blue-900/15]="t.popular && !isCurrentTier(t.tier)"
+          [class.dark:to-gray-800/60]="t.popular && !isCurrentTier(t.tier)"
+        >
+          @if (t.popular && !isCurrentTier(t.tier)) {
+            <span class="absolute -top-2 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full !bg-blue-700 text-white shadow-sm">Most popular</span>
+          }
+          @if (isCurrentTier(t.tier)) {
+            <span class="absolute -top-2 left-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-600 text-white flex items-center gap-1">
+              <span nz-icon nzType="check"></span> Current plan
+            </span>
+          }
+
+          <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 mb-2 transition-transform duration-200 group-hover:scale-110">
+            <span nz-icon [nzType]="t.icon" class="!text-base text-blue-600 dark:text-blue-300"></span>
+          </div>
+          <h3 class="text-sm font-bold m-0 text-gray-900 dark:text-white">{{ t.label }}</h3>
+          <p class="text-xs m-0 mt-0.5 text-gray-500 dark:text-gray-400 leading-snug">{{ t.tagline }}</p>
+
+          <div class="mt-2">
+            @if (t.monthlyPriceInr !== null) {
+              <span class="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+                ₹{{ monthlyEquivalentOf(t.monthlyPriceInr) }}
+              </span>
+              <span class="text-xs text-gray-400">/ month</span>
+              @if (billingCycle() !== 'MONTHLY') {
+                <div class="text-[11px] text-gray-400">billed ₹{{ billedPriceOf(t.monthlyPriceInr) }} / {{ billingCycle() === 'ANNUAL' ? 'year' : billingCycle() === 'HALF_YEARLY' ? '6 months' : 'quarter' }}</div>
+              }
+            } @else {
+              <span class="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">Custom</span>
+              <span class="text-xs text-gray-400"> · talk to us</span>
+            }
+          </div>
+
+          <ul class="mt-2 space-y-1 text-xs text-gray-600 dark:text-gray-300 flex-1">
+            <li class="flex items-center gap-1.5">
+              <span nz-icon nzType="check" class="text-green-600 shrink-0"></span>
+              Up to {{ t.maxBranches === Infinity ? 'unlimited' : t.maxBranches }} branch{{ t.maxBranches === 1 ? '' : 'es' }}
+            </li>
+            <li class="flex items-center gap-1.5">
+              <span nz-icon nzType="check" class="text-green-600 shrink-0"></span>
+              Up to {{ t.maxMembers === Infinity ? 'unlimited' : (t.maxMembers | number) }} members
+            </li>
+            <li class="flex items-center gap-1.5">
+              <span nz-icon nzType="check" class="text-green-600 shrink-0"></span>
+              Up to {{ t.maxEmployees === Infinity ? 'unlimited' : t.maxEmployees }} employees
+            </li>
+            <li class="flex items-center gap-1.5" [class.text-gray-400]="!t.biometricAttendance" [class.dark:text-gray-500]="!t.biometricAttendance">
+              <span nz-icon [nzType]="t.biometricAttendance ? 'check' : 'close'" [class.text-green-600]="t.biometricAttendance" class="shrink-0"></span>
+              Biometric attendance
+            </li>
+          </ul>
+
+          <div class="mt-2.5">
+            @if (isCurrentTier(t.tier)) {
+              <button nz-button nzType="default" type="button" [disabled]="true" class="!rounded-lg w-full">Current plan</button>
+            } @else if (t.tier === 'ENTERPRISE') {
+              <button nz-button nzType="default" type="button" class="!rounded-lg w-full" (click)="upgrade(t.tier)">Contact us</button>
+            } @else if (isTrialing() && isTrialSelectable(t.tier)) {
+              <button
+                nz-button nzType="default" type="button"
+                [nzLoading]="selectingPlanTier() === t.tier"
+                class="!rounded-lg w-full"
+                (click)="selectPlan(t.tier)"
+              >
+                <span nz-icon nzType="check"></span>
+                Select plan
+              </button>
+            } @else if (isUpgradeTarget(t.tier)) {
+              <button
+                nz-button nzType="primary" type="button"
+                [nzLoading]="checkingOutTier() === t.tier"
+                class="!bg-blue-700 hover:!bg-blue-800 !rounded-lg w-full"
+                (click)="upgrade(t.tier)"
+              >
+                <span nz-icon nzType="arrow-up"></span>
+                Upgrade
+              </button>
+            } @else if (isDowngradeTarget(t.tier)) {
+              <button
+                nz-button nzType="default" type="button"
+                [nzLoading]="checkingOutTier() === t.tier"
+                class="!rounded-lg w-full"
+                nz-tooltip
+                [nzTooltipTitle]="fitsUsage(t.tier) ? '' : 'Click to see what needs to be removed first.'"
+                (click)="downgrade(t.tier)"
+              >
+                <span nz-icon nzType="arrow-down"></span>
+                Downgrade
+              </button>
+            } @else if (!fitsUsage(t.tier)) {
+              <button
+                nz-button nzType="default" type="button" [disabled]="true" class="!rounded-lg w-full"
+                nz-tooltip nzTooltipTitle="This plan's branch/member/employee limits are below what your organization already has."
+              >
+                Doesn't fit your usage
+              </button>
+            } @else {
+              <button nz-button nzType="default" type="button" [disabled]="true" class="!rounded-lg w-full">Not available</button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <p class="text-[11px] text-gray-400 flex items-center gap-1.5 mt-1">
+      <span nz-icon nzType="safety-certificate"></span>
+      Payments are processed securely by Cashfree. Upgrading charges the new plan's price immediately
+       (prorated against your current cycle where applicable) and switches you over right away.
+       Downgrading starts a fresh billing period at the lower price right away too — the remainder of
+       your current period isn't refunded or carried over.
+    </p>
+
+    @if (isTestEnvironment) {
+      <div class="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/30 px-3.5 py-2.5 flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+          <span nz-icon nzType="tool"></span>
+          <span>Testing tools — only visible in a non-production build, never in production.</span>
+        </div>
+        <button nz-button nzType="default" type="button" [nzLoading]="resetting()" class="!rounded-lg" (click)="resetToFreshTrial()">
+          <span nz-icon nzType="reload"></span>
+          Reset to free trial
+        </button>
+        <span class="text-xs text-gray-400">or</span>
+        <label for="test-trial-days" class="text-xs text-gray-500 dark:text-gray-400">Set days remaining</label>
+        <nz-input-number
+          id="test-trial-days"
+          class="!w-20"
+          [ngModel]="testTrialDays()"
+          (ngModelChange)="onTestTrialDaysInput($event)"
+        ></nz-input-number>
+        <button nz-button nzType="default" type="button" [nzLoading]="resetting()" class="!rounded-lg" (click)="resetToTrial()">
+          <span nz-icon nzType="clock-circle"></span>
+          Set
+        </button>
+      </div>
+    }
+  }
+
+  @if (historyVisible()) {
+    <app-billing-history-modal
+      [history]="history()"
+      [loading]="historyLoading()"
+      (close)="historyVisible.set(false)"
+    ></app-billing-history-modal>
+  }
+</div>

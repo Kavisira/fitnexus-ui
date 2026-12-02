@@ -1,0 +1,34 @@
+<div class="min-h-screen w-full bg-gray-50 dark:bg-gray-900 px-4 py-10 flex items-center justify-center">
+  <div class="fixed top-4 right-4 z-50">
+    <app-theme-toggle></app-theme-toggle>
+  </div>
+
+  <div class="max-w-md w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 shadow-xs px-6 pt-4 pb-4 flex flex-col items-center text-center gap-2">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-red-50 dark:bg-red-900/30 mt-1">
+      <span nz-icon nzType="lock" class="!text-lg text-red-600 dark:text-red-300"></span>
+    </div>
+
+    <h1 class="text-lg font-bold m-0 text-gray-900 dark:text-white">Subscription expired</h1>
+
+    @if (isOwner) {
+      <p class="text-sm m-0 text-gray-500 dark:text-gray-400">
+        Your organization's subscription has expired. Renew your plan to keep using FitNexus.
+      </p>
+      <button
+        nz-button nzType="primary" type="button"
+        class="!bg-blue-700 hover:!bg-blue-800 !rounded-lg w-full mt-2"
+        (click)="goToBilling()"
+      >
+        Go to billing
+      </button>
+    } @else {
+      <p class="text-sm m-0 text-gray-500 dark:text-gray-400">
+        Your organization's subscription has expired. Please ask your organization's owner to renew the plan.
+      </p>
+    }
+
+    <button nz-button nzType="text" type="button" class="!text-gray-500 dark:!text-gray-400 mt-1" (click)="logout()">
+      Log out
+    </button>
+  </div>
+</div>
