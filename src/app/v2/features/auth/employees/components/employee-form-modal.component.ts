@@ -72,6 +72,18 @@ export class EmployeeFormModalComponent implements OnInit {
     createLogin: [false],
   });
 
+  /** nzDisabledDate for the Date of Birth picker — a person can't be
+   * born in the future, so this blocks everything after today (today
+   * itself stays selectable). Bound directly as a plain method
+   * reference rather than a closure/computed, since nz-date-picker
+   * just needs a (Date) => boolean and re-evaluating "today" on every
+   * open is exactly what's wanted here, not something to memoize. */
+  isFutureDate = (date: Date): boolean => {
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    return date.getTime() > endOfToday.getTime();
+  };
+
   private readonly branchId = toSignal(this.form.get('branchId')!.valueChanges, { initialValue: '' as string });
   readonly currency = computed(() => currencySymbol(this.branches().find((b) => b.id === this.branchId())?.currency));
   readonly netPayPreview = computed(() => calculateNetPay(this.form.get('basicPay')?.value, this.components()));

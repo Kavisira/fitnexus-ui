@@ -26,12 +26,12 @@ import { EXPENSE_CATEGORY_OPTIONS } from '../services/expense.utils';
         ></nz-range-picker>
         @if (branches().length > 1) {
           <app-filter-dropdown
-            label="Branch" placeholder="All branches" searchPlaceholder="Search branches..."
+            label="Branch" placeholder="All" searchPlaceholder="Search branches..."
             [options]="branchOptions()" [(selectedValues)]="selectedBranchIds"
           ></app-filter-dropdown>
         }
         <app-filter-dropdown
-          label="Category" placeholder="All categories" searchPlaceholder="Search categories..."
+          label="Category" placeholder="All" searchPlaceholder="Search categories..."
           [options]="categoryOptions" [selectedValues]="selectedCategoryStrings()"
           (selectedValuesChange)="onCategoryChange($event)"
         ></app-filter-dropdown>

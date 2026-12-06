@@ -112,7 +112,7 @@ import { FilterDropdownComponent, FilterOption } from '../../../../shared/compon
         @if (branches().length > 1) {
           <app-filter-dropdown
             label="Branch"
-            placeholder="All branches"
+            placeholder="All"
             searchPlaceholder="Search branches..."
             [options]="branchOptions()"
             [(selectedValues)]="selectedBranchIds"
@@ -122,7 +122,7 @@ import { FilterDropdownComponent, FilterOption } from '../../../../shared/compon
         <!-- Status Searchable Multi-select Filter -->
         <app-filter-dropdown
           label="Status"
-          placeholder="All statuses"
+          placeholder="All"
           searchPlaceholder="Search statuses..."
           [options]="statusOptions"
           [selectedValues]="selectedStatusStrings()"

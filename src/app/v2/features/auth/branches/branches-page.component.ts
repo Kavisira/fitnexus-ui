@@ -68,7 +68,7 @@ import { BranchFormModalComponent } from './components/branch-form-modal.compone
 
           <app-filter-dropdown
             label="Status"
-            placeholder="All statuses"
+            placeholder="All"
             searchPlaceholder="Search statuses..."
             [options]="statusOptions"
             [selectedValues]="selectedStatuses()"

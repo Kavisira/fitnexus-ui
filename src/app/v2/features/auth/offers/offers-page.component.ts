@@ -29,7 +29,7 @@ import { OFFER_TYPE_FILTER_OPTIONS } from './services/offer.utils';
           </div>
           <div class="sm:col-span-7 flex items-center justify-start sm:justify-end gap-2 flex-wrap min-w-0">
             <app-filter-dropdown
-              label="Type" placeholder="All types" searchPlaceholder="Search types..."
+              label="Type" placeholder="All" searchPlaceholder="Search types..."
               [options]="typeOptions" [selectedValues]="selectedTypes()"
               (selectedValuesChange)="onTypesChange($event)"
             ></app-filter-dropdown>

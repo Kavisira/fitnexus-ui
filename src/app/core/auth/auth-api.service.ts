@@ -106,6 +106,15 @@ export class AuthApiService {
     return this.http.get<MeResponse>(`${this.base}/me`);
   }
 
+  /** Silently reissues a fresh 30-minute token for the current
+   * session — called by SessionKeepaliveService, never directly by a
+   * component. See AuthService.refreshToken's doc comment on the
+   * backend for why this always renews the SAME session id instead of
+   * minting a new one. */
+  refreshToken(): Observable<{ accessToken: string }> {
+    return this.http.post<{ accessToken: string }>(`${this.base}/refresh`, {});
+  }
+
   /** Clears this login's server-side session marker so the token being
    * discarded right now can't be reused later, and so logging back in
    * on this same device afterward isn't mistaken for a "signed in

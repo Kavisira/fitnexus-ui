@@ -57,7 +57,7 @@ const STATUS_TAG_COLOR: Record<string, string> = {
 const TIER_ORDER = ['STARTER', 'PLUS', 'GROWTH', 'PRO', 'SCALE', 'ENTERPRISE'] as const;
 
 const STATUS_FILTER_OPTIONS: { label: string; value: string }[] = [
-  { label: 'All statuses', value: 'ALL' },
+  { label: 'All', value: 'ALL' },
   { label: 'Active', value: 'ACTIVE' },
   { label: 'Trialing', value: 'TRIALING' },
   { label: 'Past due', value: 'PAST_DUE' },

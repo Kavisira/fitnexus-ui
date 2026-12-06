@@ -25,5 +25,5 @@ export const LEAVE_STATUS_FILTER_OPTIONS: { label: string; value: LeaveStatusFil
   { label: 'Approved', value: 'APPROVED' },
   { label: 'Rejected', value: 'REJECTED' },
   { label: 'Cancelled', value: 'CANCELLED' },
-  { label: 'All statuses', value: '' },
+  { label: 'All', value: '' },
 ];

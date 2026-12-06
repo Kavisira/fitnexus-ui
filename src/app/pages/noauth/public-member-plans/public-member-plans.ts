@@ -4,7 +4,6 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
@@ -23,7 +22,15 @@ import { ExerciseDetailsModalComponent } from '../../../v2/features/auth/members
  * performance can differ set to set; see
  * FitnessService.logSetAsMember's doc comment on why this stays
  * append-only with no edit/delete here. Each row's draft defaults to
- * the trainer's target so most members can just tap "Log" as-is. */
+ * the trainer's target so most members can just tap "Log" as-is.
+ *
+ * Styled to read as a native phone app rather than a desktop page
+ * opened on a phone: a sticky top app-bar, pill-style tab switcher
+ * instead of a desktop tab strip, a meal timeline for Diet, and a
+ * day-chip switcher + compact set-stepper rows for Workout — this is
+ * the only screen most members ever see, almost always on a phone
+ * via a WhatsApp link, so it's designed mobile-first; the same markup
+ * still works fine at desktop width, just narrower than it could be. */
 @Component({
   selector: 'app-public-member-plans',
   standalone: true,
@@ -32,7 +39,6 @@ import { ExerciseDetailsModalComponent } from '../../../v2/features/auth/members
     FormsModule,
     NzButtonModule,
     NzIconModule,
-    NzTabsModule,
     NzInputNumberModule,
     NzAlertModule,
     NzTagModule,
@@ -40,130 +46,182 @@ import { ExerciseDetailsModalComponent } from '../../../v2/features/auth/members
     ExerciseDetailsModalComponent,
   ],
   template: `
-    <div
-      class="h-screen w-full overflow-y-auto flex items-start justify-center px-4 py-8"
-      style="background: linear-gradient(180deg, #eef2ff 0%, #f4f6f9 260px);"
-    >
+    <div class="app-shell">
       @if (loading()) {
-        <div class="w-full min-h-[60vh] flex items-center justify-center">
+        <div class="min-h-screen flex items-center justify-center">
           <nz-spin nzSize="large"></nz-spin>
         </div>
       } @else if (errorMessage()) {
-        <div class="w-full min-h-[60vh] flex items-center justify-center">
-          <div class="w-full max-w-[560px]">
+        <div class="min-h-screen flex items-center justify-center px-4">
+          <div class="w-full max-w-[420px]">
             <nz-alert nzType="error" [nzMessage]="errorMessage()" nzShowIcon class="rounded-xl"></nz-alert>
           </div>
         </div>
       } @else if (plans()) {
-        <div class="w-full max-w-[720px]">
-          <div class="flex items-center gap-3.5 mb-5">
-            <div class="w-12 h-12 rounded-full bg-blue-700 text-white flex items-center justify-center font-bold text-lg shrink-0">
-              {{ plans()!.memberName.charAt(0) }}
-            </div>
-            <h2 class="text-xl font-bold m-0 text-gray-900">{{ plans()!.memberName }}'s Plans</h2>
+        <!-- Sticky app-bar -->
+        <div class="app-bar">
+          <div class="avatar">{{ plans()!.memberName.charAt(0) }}</div>
+          <div class="min-w-0">
+            <div class="app-bar-greeting">Hi, {{ firstName() }}</div>
+            <div class="app-bar-sub">Your plan</div>
           </div>
+        </div>
 
-          <div class="bg-white rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.06)] overflow-hidden">
-            <nz-tabs [nzTabBarStyle]="{ margin: '0', padding: '0 20px' }">
-              <ng-template #dietTitle><span nz-icon nzType="apple" class="mr-1.5"></span>Diet</ng-template>
-              <ng-template #workoutTitle><span nz-icon nzType="thunderbolt" class="mr-1.5"></span>Workout</ng-template>
+        <!-- Pill tab switcher -->
+        <div class="tab-switcher">
+          <button
+            type="button"
+            class="tab-pill"
+            [class.active]="activeTab() === 'diet'"
+            (click)="activeTab.set('diet')"
+          >
+            <span nz-icon nzType="apple"></span>
+            Diet
+          </button>
+          <button
+            type="button"
+            class="tab-pill"
+            [class.active]="activeTab() === 'workout'"
+            (click)="activeTab.set('workout')"
+          >
+            <span nz-icon nzType="thunderbolt"></span>
+            Workout
+          </button>
+        </div>
 
-              <nz-tab [nzTitle]="dietTitle">
-                <div class="px-5 py-5">
-                  @if (plans()!.diet; as diet) {
-                    <h3 class="text-base font-bold m-0 mb-3 text-gray-900">{{ diet.title }}</h3>
-                    @if (diet.notes) {
-                      <p class="text-sm text-gray-500 mb-3">{{ diet.notes }}</p>
-                    }
-                    @for (item of diet.items; track item.mealLabel) {
-                      <div class="flex gap-4 items-center py-2.5 border-b border-gray-100 last:border-b-0">
-                        <div class="w-[34px] h-[34px] rounded-[10px] bg-blue-50 text-blue-700 flex items-center justify-center font-bold shrink-0">
-                          {{ item.mealLabel.charAt(0) }}
-                        </div>
-                        <div>
-                          <div class="font-semibold text-gray-900">{{ item.mealLabel }}</div>
-                          <div class="text-sm text-gray-500">{{ item.description }}</div>
-                        </div>
-                      </div>
-                    }
-                  } @else {
-                    <nz-alert nzType="info" nzMessage="No diet plan has been assigned yet." nzShowIcon class="rounded-xl"></nz-alert>
+        <div class="page-body">
+          @if (activeTab() === 'diet') {
+            @if (plans()!.diet; as diet) {
+              <div class="section-card">
+                <h3 class="section-title">{{ diet.title }}</h3>
+                @if (diet.notes) {
+                  <div class="trainer-note">
+                    <span nz-icon nzType="info-circle" class="mt-0.5 shrink-0"></span>
+                    <span>{{ diet.notes }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="meal-timeline">
+                @for (item of diet.items; track item.mealLabel) {
+                  <div class="meal-row">
+                    <div class="meal-rail">
+                      <div class="meal-dot">{{ item.mealLabel.charAt(0) }}</div>
+                      <div class="meal-line"></div>
+                    </div>
+                    <div class="meal-card">
+                      <div class="meal-label">{{ item.mealLabel }}</div>
+                      <div class="meal-desc">{{ item.description }}</div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <span nz-icon nzType="coffee" class="empty-icon"></span>
+                <div class="empty-title">No diet plan yet</div>
+                <div class="empty-sub">Your trainer hasn't assigned one yet. Check back soon.</div>
+              </div>
+            }
+          } @else {
+            @if (plans()!.workout; as workout) {
+              <div class="section-card">
+                <h3 class="section-title">{{ workout.title }}</h3>
+                @if (workout.notes) {
+                  <div class="trainer-note">
+                    <span nz-icon nzType="info-circle" class="mt-0.5 shrink-0"></span>
+                    <span>{{ workout.notes }}</span>
+                  </div>
+                }
+              </div>
+
+              @if (groupedExercises().length > 1) {
+                <div class="day-scroller">
+                  @for (group of groupedExercises(); track group.label; let gi = $index) {
+                    <button
+                      type="button"
+                      class="day-chip"
+                      [class.active]="activeDay() === group.label"
+                      (click)="activeDay.set(group.label)"
+                    >
+                      {{ group.label }}
+                    </button>
                   }
                 </div>
-              </nz-tab>
+              }
 
-              <nz-tab [nzTitle]="workoutTitle">
-                <div class="px-5 py-5">
-                  @if (plans()!.workout; as workout) {
-                    <h3 class="text-base font-bold m-0 mb-3 text-gray-900">{{ workout.title }}</h3>
-                    @if (workout.notes) {
-                      <p class="text-sm text-gray-500 mb-3">{{ workout.notes }}</p>
-                    }
+              @for (group of groupedExercises(); track group.label) {
+                @if (groupedExercises().length === 1 || activeDay() === group.label) {
+                  @for (exercise of group.items; track exercise.id) {
+                    <div class="exercise-card">
+                      <div class="exercise-head">
+                        <div class="exercise-name">{{ exercise.name }}</div>
+                        @if (exercise.lastBestWeightKg) {
+                          <nz-tag nzColor="success" class="!m-0 !rounded-full">PR {{ exercise.lastBestWeightKg }} kg</nz-tag>
+                        }
+                      </div>
 
-                    @for (group of groupedExercises(); track group.label) {
-                      <div class="mb-2">
-                        <h4 class="mt-4 mb-1.5 text-xs font-bold uppercase tracking-wide text-gray-500 first:mt-1">{{ group.label }}</h4>
+                      <div class="exercise-meta-row">
+                        <div class="exercise-target">
+                          {{ exercise.targetSets }} sets &times; {{ exercise.targetReps }} reps
+                          @if (exercise.targetWeightKg) {
+                            <span> @&nbsp;{{ exercise.targetWeightKg }} kg</span>
+                          }
+                        </div>
+                        <button type="button" class="demo-link" (click)="openDemo(exercise)">
+                          <span nz-icon nzType="play-circle"></span>
+                          Demo
+                        </button>
+                      </div>
 
-                        @for (exercise of group.items; track exercise.id) {
-                          <div class="py-4 border-b border-gray-100 last:border-b-0">
-                            <div class="flex items-center gap-2 flex-wrap mb-2">
-                              <span class="font-semibold text-[1.02rem] text-gray-900">{{ exercise.name }}</span>
-                              <button nz-button nzType="text" nzSize="small" (click)="openDemo(exercise)">
-                                <span nz-icon nzType="video-camera"></span>View demo
-                              </button>
-                              @if (exercise.lastBestWeightKg) {
-                                <nz-tag nzColor="success">PR: {{ exercise.lastBestWeightKg }} kg</nz-tag>
+                      <div class="set-stack">
+                        @for (draft of logDrafts[exercise.id]; track $index; let si = $index) {
+                          <div class="set-row" [class.done]="logSuccess() === exercise.id + ':' + si">
+                            <div class="set-index">{{ si + 1 }}</div>
+                            <nz-input-number
+                              [(ngModel)]="draft.reps"
+                              nzPlaceHolder="Reps"
+                              [nzMin]="0"
+                              class="set-input"
+                            ></nz-input-number>
+                            <span class="set-x">&times;</span>
+                            <nz-input-number
+                              [(ngModel)]="draft.weightKg"
+                              nzPlaceHolder="kg"
+                              [nzMin]="0"
+                              [nzPrecision]="2"
+                              class="set-input"
+                            ></nz-input-number>
+                            <button
+                              type="button"
+                              class="set-log-btn"
+                              [class.logged]="logSuccess() === exercise.id + ':' + si"
+                              [disabled]="logging() === exercise.id + ':' + si"
+                              (click)="logSet(exercise, si)"
+                            >
+                              @if (logging() === exercise.id + ':' + si) {
+                                <span nz-icon nzType="loading" nzSpin></span>
+                              } @else if (logSuccess() === exercise.id + ':' + si) {
+                                <span nz-icon nzType="check"></span>
+                              } @else {
+                                Log
                               }
-                            </div>
-
-                            <div class="flex-1 min-w-0">
-                              <div class="text-sm text-gray-500 mt-0.5">
-                                Target: {{ exercise.targetSets }} sets &times; {{ exercise.targetReps }} reps
-                                @if (exercise.targetWeightKg) {
-                                  <span> @ {{ exercise.targetWeightKg }} kg</span>
-                                }
-                              </div>
-
-                              <div class="mt-3 space-y-1.5">
-                                @for ( draft of logDrafts[exercise.id]; track $index; let si = $index) {
-                                  <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-sm text-gray-500 w-14 shrink-0">Set {{ si + 1 }}</span>
-                                    <nz-input-number [(ngModel)]="draft.reps" nzPlaceHolder="Reps" [nzMin]="0" class="!w-24 flex-1 sm:flex-initial"></nz-input-number>
-                                    <nz-input-number
-                                      [(ngModel)]="draft.weightKg"
-                                      nzPlaceHolder="kg"
-                                      [nzMin]="0"
-                                      [nzPrecision]="2"
-                                      class="!w-24 flex-1 sm:flex-initial"
-                                    ></nz-input-number>
-                                    <button
-                                      nz-button
-                                      nzType="default"
-                                      nzSize="small"
-                                      [nzLoading]="logging() === exercise.id + ':' + si"
-                                      (click)="logSet(exercise, si)"
-                                      class="w-full sm:w-auto order-3 sm:order-none"
-                                    >
-                                      Log
-                                    </button>
-                                    @if (logSuccess() === exercise.id + ':' + si) {
-                                      <small class="text-green-600 w-full sm:w-auto order-4 sm:order-none">Logged!</small>
-                                  }
-                                  </div>
-                                }
-                              </div>
-                            </div>
+                            </button>
                           </div>
                         }
                       </div>
-                    }
-                  } @else {
-                    <nz-alert nzType="info" nzMessage="No workout plan has been assigned yet." nzShowIcon class="rounded-xl"></nz-alert>
+                    </div>
                   }
-                </div>
-              </nz-tab>
-            </nz-tabs>
-          </div>
+                }
+              }
+            } @else {
+              <div class="empty-state">
+                <span nz-icon nzType="thunderbolt" class="empty-icon"></span>
+                <div class="empty-title">No workout plan yet</div>
+                <div class="empty-sub">Your trainer hasn't assigned one yet. Check back soon.</div>
+              </div>
+            }
+          }
         </div>
       }
 
@@ -176,6 +234,378 @@ import { ExerciseDetailsModalComponent } from '../../../v2/features/auth/members
       />
     </div>
   `,
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: #f3f4f8;
+        padding-bottom: max(20px, env(safe-area-inset-bottom));
+      }
+
+      /* Sticky app-bar */
+      .app-bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+        background: #ffffffee;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      }
+
+      .avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #2b59ff, #6c3bf7);
+        color: #fff;
+        font-weight: 700;
+        font-size: 17px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .app-bar-greeting {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.2;
+      }
+
+      .app-bar-sub {
+        font-size: 12.5px;
+        color: #8b91a1;
+        margin-top: 1px;
+      }
+
+      /* Pill tab switcher */
+      .tab-switcher {
+        position: sticky;
+        top: 70px;
+        z-index: 19;
+        display: flex;
+        gap: 8px;
+        padding: 10px 16px;
+        background: #f3f4f8;
+      }
+
+      .tab-pill {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 0;
+        border-radius: 999px;
+        border: none;
+        background: #ffffff;
+        color: #6b7280;
+        font-weight: 600;
+        font-size: 14px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+        transition: all 0.15s ease;
+      }
+
+      .tab-pill.active {
+        background: #111827;
+        color: #fff;
+        box-shadow: 0 4px 10px rgba(17, 24, 39, 0.25);
+      }
+
+      .page-body {
+        padding: 4px 16px 32px;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .section-card {
+        padding: 2px 2px 14px;
+      }
+
+      .section-title {
+        font-size: 17px;
+        font-weight: 800;
+        color: #111827;
+        margin: 4px 0 8px;
+      }
+
+      .trainer-note {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        background: #eef2ff;
+        color: #4338ca;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      /* Diet timeline */
+      .meal-timeline {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .meal-row {
+        display: flex;
+        gap: 12px;
+      }
+
+      .meal-rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 36px;
+        flex-shrink: 0;
+      }
+
+      .meal-dot {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: #e8edff;
+        color: #2b59ff;
+        font-weight: 800;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .meal-line {
+        flex: 1;
+        width: 2px;
+        background: #e3e6ef;
+        margin: 4px 0;
+        border-radius: 2px;
+      }
+
+      .meal-row:last-child .meal-line {
+        display: none;
+      }
+
+      .meal-card {
+        flex: 1;
+        min-width: 0;
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+      }
+
+      .meal-label {
+        font-weight: 700;
+        font-size: 14.5px;
+        color: #111827;
+      }
+
+      .meal-desc {
+        font-size: 13.5px;
+        color: #6b7280;
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+
+      /* Workout */
+      .day-scroller {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px 2px 14px;
+        scrollbar-width: none;
+      }
+
+      .day-scroller::-webkit-scrollbar {
+        display: none;
+      }
+
+      .day-chip {
+        flex-shrink: 0;
+        padding: 7px 16px;
+        border-radius: 999px;
+        border: 1px solid #e3e6ef;
+        background: #ffffff;
+        color: #4b5563;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .day-chip.active {
+        background: #2b59ff;
+        border-color: #2b59ff;
+        color: #fff;
+      }
+
+      .exercise-card {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 14px 14px 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+      }
+
+      .exercise-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .exercise-name {
+        font-weight: 700;
+        font-size: 15.5px;
+        color: #111827;
+      }
+
+      .exercise-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 3px;
+      }
+
+      .exercise-target {
+        font-size: 13px;
+        color: #6b7280;
+      }
+
+      .demo-link {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        border: none;
+        background: transparent;
+        color: #2b59ff;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 4px 0;
+        flex-shrink: 0;
+      }
+
+      .set-stack {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .set-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #f6f7fb;
+        border-radius: 12px;
+        padding: 6px 8px;
+        transition: background 0.15s ease;
+      }
+
+      .set-row.done {
+        background: #ecfdf3;
+      }
+
+      .set-index {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: #e3e6ef;
+        color: #4b5563;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .set-row.done .set-index {
+        background: #12b76a;
+        color: #fff;
+      }
+
+      .set-x {
+        color: #9ca3af;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .set-input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .set-input ::ng-deep .ant-input-number {
+        width: 100%;
+        border-radius: 9px;
+      }
+
+      .set-log-btn {
+        flex-shrink: 0;
+        min-width: 52px;
+        height: 32px;
+        border-radius: 9px;
+        border: none;
+        background: #111827;
+        color: #fff;
+        font-weight: 700;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .set-log-btn:disabled {
+        opacity: 0.6;
+      }
+
+      .set-log-btn.logged {
+        background: #12b76a;
+      }
+
+      /* Empty state */
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 56px 20px;
+        color: #6b7280;
+      }
+
+      .empty-icon {
+        font-size: 36px;
+        color: #c7cbd6;
+        margin-bottom: 10px;
+      }
+
+      .empty-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #374151;
+      }
+
+      .empty-sub {
+        font-size: 13px;
+        margin-top: 4px;
+        max-width: 260px;
+      }
+    `,
+  ],
 })
 export class PublicMemberPlans implements OnInit {
   private route = inject(ActivatedRoute);
@@ -184,6 +614,17 @@ export class PublicMemberPlans implements OnInit {
   loading = signal(true);
   errorMessage = signal<string | null>(null);
   plans = signal<PublicFitnessPlans | null>(null);
+
+  // Which of the two pill tabs is showing — defaults to Diet, same as
+  // the old nz-tabs default (first tab).
+  activeTab = signal<'diet' | 'workout'>('diet');
+
+  // Which workout day-chip is selected — set once plans load, to the
+  // first non-empty group, so there's never a blank workout tab on
+  // first paint while every exercise is tucked under "Day 2" etc.
+  activeDay = signal<string>('Unsorted');
+
+  firstName = computed(() => (this.plans()?.memberName ?? '').split(' ')[0] || 'there');
 
   // Draft values for the "log a set" mini-form — one row per target
   // set, keyed by exercise id, each pre-filled from the exercise's own
@@ -250,6 +691,10 @@ export class PublicMemberPlans implements OnInit {
             reps: exercise.targetReps,
             weightKg: exercise.targetWeightKg != null ? Number(exercise.targetWeightKg) : null,
           }));
+        }
+        const firstGroup = this.groupedExercises()[0];
+        if (firstGroup) {
+          this.activeDay.set(firstGroup.label);
         }
       },
       error: (err) => {

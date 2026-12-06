@@ -51,7 +51,7 @@ import { STATUS_OPTIONS } from '../services/lead.utils';
         <!-- Status Searchable Multi-select Filter -->
         <app-filter-dropdown
           label="Status"
-          placeholder="All statuses"
+          placeholder="All"
           searchPlaceholder="Search statuses..."
           [options]="statusOptions"
           [selectedValues]="selectedStatusStrings()"
