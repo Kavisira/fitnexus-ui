@@ -308,8 +308,8 @@ export class AdminPortalExpenses implements OnInit {
   dateFrom = signal<Date | null>(null);
   dateTo = signal<Date | null>(null);
 
-  categoryFilterOptions = [{ label: 'All categories', value: 'ALL' as const }, ...CATEGORY_OPTIONS];
-  frequencyFilterOptions = [{ label: 'All frequencies', value: 'ALL' as const }, ...FREQUENCY_OPTIONS];
+  categoryFilterOptions = [{ label: 'All', value: 'ALL' as const }, ...CATEGORY_OPTIONS];
+  frequencyFilterOptions = [{ label: 'All', value: 'ALL' as const }, ...FREQUENCY_OPTIONS];
 
   // Inclusive day-level range - `to` is end-of-day so picking the same
   // day for from/to still matches an expense incurred any time that day.

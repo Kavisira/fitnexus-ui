@@ -446,7 +446,7 @@ export class V2MyWorkspacePageComponent implements OnInit {
   leaveStatusFilterValue: LeaveStatus | null = null;
 
   readonly leaveStatusFilterOptions: { label: string; value: LeaveStatus | null }[] = [
-    { label: 'All statuses', value: null },
+    { label: 'All', value: null },
     { label: 'Pending', value: 'PENDING' },
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Rejected', value: 'REJECTED' },

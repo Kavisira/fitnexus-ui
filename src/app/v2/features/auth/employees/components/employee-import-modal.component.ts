@@ -46,13 +46,30 @@ interface ReviewRow {
               </nz-select>
             </div>
 
-            <div class="p-6 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl text-center space-y-3">
-              <span nz-icon nzType="upload" class="text-3xl text-gray-400"></span>
+            <div
+              class="p-6 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl text-center space-y-3 transition-colors"
+              [class.cursor-pointer]="!uploading()"
+              [class.hover:border-blue-400]="!uploading()"
+              [class.hover:bg-blue-50/40]="!uploading()"
+              [class.opacity-60]="uploading()"
+              (click)="openFilePicker(fileInput)"
+            >
+              <span nz-icon [nzType]="uploading() ? 'loading' : 'upload'" [nzSpin]="uploading()" class="text-3xl text-gray-400"></span>
               <div>
-                <p class="font-semibold text-gray-800 dark:text-gray-200 mb-0.5">Click to choose CSV file</p>
+                <p class="font-semibold text-gray-800 dark:text-gray-200 mb-0.5">
+                  {{ uploading() ? 'Reading file…' : (selectedBranchId ? 'Click anywhere here to choose a CSV file' : 'Select a branch, then click here to choose a CSV file') }}
+                </p>
                 <p class="text-gray-400 text-[11px] mb-0">Follow the required columns: Name, Phone, Email, Role, JoinDate, DateOfBirth, BasicPay</p>
               </div>
-              <input type="file" accept=".csv" (change)="onFileSelected($event)" [disabled]="!selectedBranchId || uploading()" class="block mx-auto text-xs" />
+              <input
+                #fileInput
+                type="file"
+                accept=".csv"
+                (change)="onFileSelected($event)"
+                [disabled]="!selectedBranchId || uploading()"
+                (click)="$event.stopPropagation()"
+                class="hidden"
+              />
             </div>
 
             <div class="flex items-center justify-between pt-2">
@@ -133,6 +150,22 @@ export class EmployeeImportModalComponent {
   readonly rows = signal<ReviewRow[]>([]);
   readonly selectedRows = signal<ReviewRow[]>([]);
   readonly submittableRows = computed(() => this.rows().filter(r => r.errors.length === 0));
+
+  /** Makes the whole dashed drop-zone clickable, not just the native
+   * (and otherwise invisible, see the hidden input above) file input —
+   * reported as a bug where only the browser's own "Choose File"
+   * button worked. Guards the same two disabled conditions the input
+   * itself already enforces, plus a nudge when no branch is picked
+   * yet, since a silently-disabled area with no feedback was the
+   * other half of the confusing experience. */
+  openFilePicker(fileInput: HTMLInputElement): void {
+    if (this.uploading()) return;
+    if (!this.selectedBranchId) {
+      this.toast.error('Select a branch first.');
+      return;
+    }
+    fileInput.click();
+  }
 
   downloadTemplate(): void {
     downloadCsvTemplate(

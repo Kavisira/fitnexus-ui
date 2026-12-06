@@ -18,7 +18,7 @@ export const HELP_SECTIONS_PART_1: HelpSection[] = [
         title: 'Reading the charts',
         items: [
           { text: 'Every chart card has an expand icon in its header — click it to open that chart full-size in a pop-up for a closer look.' },
-          { text: 'If your organization has more than one branch, a branch dropdown appears next to the page title. Pick a branch to filter every stat and chart to just that branch, or leave it on "All branches" for the org-wide view (this also brings back the per-branch table, which only makes sense when nothing is filtered).' },
+          { text: 'If your organization has more than one branch, a branch dropdown appears next to the page title. Pick a branch to filter every stat and chart to just that branch, or leave it on "All" for the org-wide view (this also brings back the per-branch table, which only makes sense when nothing is filtered).' },
         ],
       },
     ],

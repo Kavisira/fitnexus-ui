@@ -87,7 +87,7 @@ export class V2DashboardComponent implements OnInit {
   readonly showBranchFilter = computed(() => !!this.analytics() && this.branches().length > 1);
   readonly singleBranchLabel = computed(() => (this.analytics() && this.branches().length === 1 ? this.branches()[0].location : null));
   readonly branchOptions = computed(() => [
-    { label: 'All branches', value: 'ALL' },
+    { label: 'All', value: 'ALL' },
     ...this.branches().map((b) => ({ label: b.location, value: b.id })),
   ]);
 
