@@ -53,18 +53,24 @@ import { DURATION_OPTIONS } from './services/plan.utils';
 
         <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
           <span class="text-xs font-semibold text-gray-400 dark:text-gray-500 shrink-0">Filter:</span>
-          <nz-select class="!w-40" [ngModel]="branchFilter()" (ngModelChange)="branchFilter.set($event)">
-            <nz-option nzLabel="All" nzValue="ALL"></nz-option>
-            @for (b of branches(); track b.id) {
-              <nz-option [nzLabel]="b.location" [nzValue]="b.id"></nz-option>
-            }
-          </nz-select>
-          <nz-select class="!w-36" [ngModel]="durationFilter()" (ngModelChange)="durationFilter.set($event)">
-            <nz-option nzLabel="All" nzValue="ALL"></nz-option>
-            @for (d of durationOptions; track d.value) {
-              <nz-option [nzLabel]="d.label" [nzValue]="d.value"></nz-option>
-            }
-          </nz-select>
+          <div class="inline-flex items-center gap-1.5">
+            <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">Branch:</span>
+            <nz-select class="!w-40" [ngModel]="branchFilter()" (ngModelChange)="branchFilter.set($event)">
+              <nz-option nzLabel="All" nzValue="ALL"></nz-option>
+              @for (b of branches(); track b.id) {
+                <nz-option [nzLabel]="b.location" [nzValue]="b.id"></nz-option>
+              }
+            </nz-select>
+          </div>
+          <div class="inline-flex items-center gap-1.5">
+            <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">Duration:</span>
+            <nz-select class="!w-36" [ngModel]="durationFilter()" (ngModelChange)="durationFilter.set($event)">
+              <nz-option nzLabel="All" nzValue="ALL"></nz-option>
+              @for (d of durationOptions; track d.value) {
+                <nz-option [nzLabel]="d.label" [nzValue]="d.value"></nz-option>
+              }
+            </nz-select>
+          </div>
         </div>
       </div>
 

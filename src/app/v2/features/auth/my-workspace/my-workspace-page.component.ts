@@ -87,11 +87,14 @@ import {
                   </button>
                 </div>
 
-                <nz-select [(ngModel)]="leaveStatusFilterValue" class="!w-44">
-                  @for (opt of leaveStatusFilterOptions; track opt.label) {
-                    <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
-                  }
-                </nz-select>
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">Status:</span>
+                  <nz-select [(ngModel)]="leaveStatusFilterValue" class="!w-44">
+                    @for (opt of leaveStatusFilterOptions; track opt.label) {
+                      <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+                    }
+                  </nz-select>
+                </div>
 
                 @if (leaveLoading()) {
                   <p class="text-sm text-gray-500 dark:text-gray-400 py-4">Loading...</p>

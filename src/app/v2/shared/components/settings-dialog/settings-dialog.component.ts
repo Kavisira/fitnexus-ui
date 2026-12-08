@@ -48,6 +48,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
       [nzFooter]="null"
       nzWidth="26rem"
       [nzBodyStyle]="{ 'max-height': 'calc(100vh - 48px)', 'overflow-y': 'auto', padding: '0' }"
+      (nzOnCancel)="visible.set(false)"
     >
       <ng-container *nzModalContent>
         <div class="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">

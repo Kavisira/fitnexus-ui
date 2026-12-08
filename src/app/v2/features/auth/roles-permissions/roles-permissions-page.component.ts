@@ -116,7 +116,7 @@ type Matrix = Record<string, Record<string, Cell>>;
                 [disabled]="!isDirty() || saving()"
                 [nzLoading]="saving()"
                 (click)="save()"
-                class="!h-9 !rounded-lg !px-4 !bg-blue-700 hover:!bg-blue-800"
+                class="!h-9 !rounded-lg !px-4 !bg-blue-700 hover:!bg-blue-800 disabled:!bg-gray-200 disabled:!text-gray-400 disabled:!border-gray-200 dark:disabled:!bg-gray-700 dark:disabled:!text-gray-500 dark:disabled:!border-gray-700"
               >
                 Save changes
               </button>

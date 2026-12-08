@@ -60,7 +60,7 @@ import { languageLabel, orDash } from '../services/branch.utils';
               <span class="flex items-center gap-1.5 truncate"><span nz-icon nzType="phone" class="shrink-0"></span>{{ orDashValue(branch.phone) }}</span>
             </div>
 
-            <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 grid grid-cols-3 gap-2">
+            <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 gap-2">
               <div>
                 <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ languageOf(branch) }}</div>
                 <div class="text-[10px] uppercase tracking-wide text-gray-400">Language</div>
@@ -68,10 +68,6 @@ import { languageLabel, orDash } from '../services/branch.utils';
               <div>
                 <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ taxRateOf(branch) }}</div>
                 <div class="text-[10px] uppercase tracking-wide text-gray-400">Tax Rate</div>
-              </div>
-              <div>
-                <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ orDashValue(branch.memberCount) }}</div>
-                <div class="text-[10px] uppercase tracking-wide text-gray-400">Members</div>
               </div>
             </div>
 
