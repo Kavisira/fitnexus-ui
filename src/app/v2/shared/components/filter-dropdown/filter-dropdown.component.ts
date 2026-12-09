@@ -29,7 +29,10 @@ export interface FilterOption {
       [class.!bg-blue-50/40]="selectedValues().length > 0"
       [class.dark:!bg-blue-950/20]="selectedValues().length > 0"
     >
-      <span class="truncate">{{ displayLabel() }}</span>
+      <span class="truncate">
+        <span class="text-gray-400 dark:text-gray-500 font-normal">{{ label() }}:</span>
+        {{ displayLabel() }}
+      </span>
       <div class="flex items-center gap-1 shrink-0 ml-1">
         @if (selectedValues().length > 0) {
           <span class="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">

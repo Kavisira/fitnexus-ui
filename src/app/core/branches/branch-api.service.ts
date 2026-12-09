@@ -22,7 +22,6 @@ export interface Branch {
   defaultLanguage: string;
   status: BranchStatus;
   isMainBranch: boolean;
-  memberCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,7 +37,6 @@ export interface BranchPayload {
   defaultLanguage?: string;
   status?: BranchStatus;
   isMainBranch?: boolean;
-  memberCount: number;
 }
 
 /** Thin wrapper over the NestJS `/api/branches` endpoints — every call

@@ -289,15 +289,11 @@ export class V2LeadsPageComponent implements OnInit {
     this.saving.set(true);
     this.serverError.set(null);
     this.leadApi.update(lead.id, payload).subscribe({
-      next: (updated) => {
+      next: () => {
         this.saving.set(false);
-        this.detailLead.set(updated);
         this.toast.success('Lead updated.');
+        this.closeDetail();
         this.load();
-        // Refresh so an auto-logged "marked as lost/converted/reopened"
-        // note shows up immediately in the timeline without closing the
-        // dialog.
-        this.leadApi.get(lead.id).subscribe((fresh) => this.detailLead.set(fresh));
       },
       error: (err) => {
         this.saving.set(false);

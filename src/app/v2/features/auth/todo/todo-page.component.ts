@@ -34,7 +34,8 @@ import { LEAVE_STATUS_FILTER_OPTIONS, LeaveStatusFilter } from './services/todo.
               <p class="text-xs text-gray-500 dark:text-gray-400 m-0">Approve or reject leave requests from your team.</p>
             </div>
           </div>
-          <div class="sm:col-span-4 flex justify-start sm:justify-end">
+          <div class="sm:col-span-4 flex justify-start sm:justify-end items-center gap-1.5">
+            <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">Status:</span>
             <nz-select
               class="w-full sm:w-48"
               [nzShowSearch]="true"

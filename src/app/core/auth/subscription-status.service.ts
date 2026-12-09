@@ -53,11 +53,27 @@ export class SubscriptionStatusService {
   /** Same freshness/caching behavior as ensureLoaded(), but resolves to
    * whether a plan still needs to be chosen (tier === null) — what
    * planSelectionGuard actually needs. Shares the same cache window so
-   * the two guards don't double-fetch /billing/status on one navigation. */
-  ensureTierLoaded(): Observable<SubscriptionTier | null> {
+   * the two guards don't double-fetch /billing/status on one navigation.
+   *
+   * Resolves to `undefined` (NOT null) when a request fails before this
+   * has ever successfully loaded even once this session — distinct from
+   * a confirmed `null` tier (a real org that genuinely hasn't picked a
+   * plan yet). Without this distinction, the `tier` signal's untouched
+   * default (null) was indistinguishable from "we checked and there
+   * really is no plan", so a single flaky/slow /billing/status call
+   * right after login (network hiccup, a cold-starting free-tier
+   * backend, ...) could wrongly bounce an already-active org to
+   * /select-plan. A stale-but-real cached value (`loaded` already true,
+   * just refreshing in the background) still falls back to itself on
+   * error exactly as before — only the "never successfully loaded yet"
+   * case changes. planSelectionGuard's `tier === null` check already
+   * treats `undefined` as "let them through", same as any other real
+   * tier, with no change needed there. */
+  ensureTierLoaded(): Observable<SubscriptionTier | null | undefined> {
     if (this.loaded && Date.now() - this.loadedAt < this.REFRESH_MS) {
       return of(this.tier());
     }
+    const hadLoadedBefore = this.loaded;
     return this.billingApi.status().pipe(
       tap((summary) => {
         this.isExpired.set(summary.isExpired);
@@ -66,7 +82,7 @@ export class SubscriptionStatusService {
         this.loadedAt = Date.now();
       }),
       map(() => this.tier()),
-      catchError(() => of(this.tier())),
+      catchError(() => of(hadLoadedBefore ? this.tier() : undefined)),
     );
   }
 

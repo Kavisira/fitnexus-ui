@@ -71,6 +71,11 @@ export class V2MembersPageComponent implements OnInit {
 
   readonly plans = signal<Plan[]>([]);
   readonly offers = signal<Offer[]>([]);
+  // Starts false so the "create a plan first" banner stays hidden until
+  // we actually know the answer — plans() being empty is indistinguishable
+  // from "haven't loaded yet" otherwise, which caused the banner to flash
+  // on for a split second on every page load even when plans already exist.
+  readonly plansLoaded = signal(false);
 
   readonly detailCard = signal<MemberCard | null>(null);
   readonly metricsMember = signal<Member | null>(null);
@@ -90,7 +95,7 @@ export class V2MembersPageComponent implements OnInit {
   // picking one, so block "Add Member" and point the Owner/staff at
   // Plans instead of letting them open a form with an unusable
   // (empty) plan dropdown.
-  readonly hasPlans = computed(() => this.plans().length > 0);
+  readonly hasPlans = computed(() => !this.plansLoaded() || this.plans().length > 0);
   readonly hasFilters = computed(() => !!this.search() || this.selectedBranchIds().length > 0 || this.selectedStatuses().length > 0 || this.ptOnly());
   readonly memberCards = computed(() => this.memberStore.members().map(m => buildMemberCard(m)));
 
@@ -109,7 +114,10 @@ export class V2MembersPageComponent implements OnInit {
   ngOnInit(): void {
     this.branchStore.ensureLoaded();
     this.employeeStore.ensureLoaded();
-    this.planApi.list().subscribe({ next: p => this.plans.set(p) });
+    this.planApi.list().subscribe({
+      next: p => { this.plans.set(p); this.plansLoaded.set(true); },
+      error: () => this.plansLoaded.set(true),
+    });
     this.offerApi.list().subscribe({ next: o => this.offers.set(o) });
     this.memberStore.loadAll();
   }

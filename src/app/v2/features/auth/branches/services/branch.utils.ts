@@ -9,7 +9,6 @@ export interface BranchFormValue {
   currency: string;
   taxRatePercent: number | null;
   defaultLanguage: string;
-  memberCount: number | null;
   isMainBranch: boolean;
 }
 
@@ -47,9 +46,6 @@ export function validateBranchForm(v: BranchFormValue): string | null {
   }
   if (v.taxRatePercent < 0 || v.taxRatePercent > 100) {
     return 'Tax rate must be between 0 and 100.';
-  }
-  if (v.memberCount === null || v.memberCount === undefined || v.memberCount < 0) {
-    return 'Please enter a member count.';
   }
   return null;
 }

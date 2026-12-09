@@ -147,16 +147,22 @@ function compareDate<T>(field: keyof T) {
           </div>
 
           <div class="flex items-center gap-2 flex-wrap mb-4">
-            <nz-select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)" class="!w-44" nzPlaceHolder="Category">
-              @for (opt of categoryFilterOptions; track opt.value) {
-                <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
-              }
-            </nz-select>
-            <nz-select [ngModel]="frequencyFilter()" (ngModelChange)="frequencyFilter.set($event)" class="!w-36" nzPlaceHolder="Frequency">
-              @for (opt of frequencyFilterOptions; track opt.value) {
-                <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
-              }
-            </nz-select>
+            <div class="inline-flex items-center gap-1.5">
+              <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">Category:</span>
+              <nz-select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)" class="!w-44">
+                @for (opt of categoryFilterOptions; track opt.value) {
+                  <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+                }
+              </nz-select>
+            </div>
+            <div class="inline-flex items-center gap-1.5">
+              <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">Frequency:</span>
+              <nz-select [ngModel]="frequencyFilter()" (ngModelChange)="frequencyFilter.set($event)" class="!w-36">
+                @for (opt of frequencyFilterOptions; track opt.value) {
+                  <nz-option [nzLabel]="opt.label" [nzValue]="opt.value"></nz-option>
+                }
+              </nz-select>
+            </div>
             <nz-date-picker [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)" nzPlaceHolder="From date" nzFormat="d MMM yy" class="!w-36"></nz-date-picker>
             <nz-date-picker [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)" nzPlaceHolder="To date" nzFormat="d MMM yy" class="!w-36"></nz-date-picker>
             <button nz-button nzType="text" (click)="clearFilters()" class="!text-gray-500 dark:!text-gray-300">

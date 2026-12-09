@@ -107,10 +107,6 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
                   }
                 </nz-select>
               </div>
-              <div>
-                <label [class]="labelClass" for="memberCount">Members *</label>
-                <nz-input-number id="memberCount" formControlName="memberCount" [nzMin]="0" [nzStep]="1" [nzPrecision]="0" class="!w-full !rounded-lg"></nz-input-number>
-              </div>
             </div>
           </section>
 
@@ -165,7 +161,6 @@ export class BranchFormModalComponent implements OnInit {
     currency: ['INR', [Validators.required]],
     taxRatePercent: [null as number | null, [Validators.required, Validators.min(0), Validators.max(100)]],
     defaultLanguage: ['en'],
-    memberCount: [null as number | null, [Validators.required, Validators.min(0)]],
     isMainBranch: [false],
   });
 
@@ -185,7 +180,6 @@ export class BranchFormModalComponent implements OnInit {
         currency: b.currency,
         taxRatePercent: Number(b.taxRatePercent),
         defaultLanguage: b.defaultLanguage,
-        memberCount: b.memberCount,
         isMainBranch: b.isMainBranch,
       });
     }
@@ -206,7 +200,6 @@ export class BranchFormModalComponent implements OnInit {
       currency: raw.currency || undefined,
       taxRatePercent: raw.taxRatePercent!,
       defaultLanguage: raw.defaultLanguage || undefined,
-      memberCount: raw.memberCount!,
       // Omitted (not sent as false) when this is the first branch — the
       // backend always makes it main regardless, so there's no
       // meaningful value to send here in that case.
