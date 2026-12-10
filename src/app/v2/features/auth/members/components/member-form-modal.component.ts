@@ -46,6 +46,11 @@ export class MemberFormModalComponent implements OnInit {
   readonly offers = input.required<Offer[]>();
   readonly employees = input.required<Employee[]>();
   readonly allMembers = input<Member[]>([]);
+  // Set only when opened from a Lead's "Add Member" action — seeds the
+  // create form with the lead's name/phone/branch/source, all still
+  // freely editable. Never used together with editingMember (a lead
+  // only ever leads to a brand-new member, not an edit).
+  readonly prefill = input<{ name: string; phone: string; branchId: string; source?: string } | null>(null);
 
   readonly cancel = output<void>();
   readonly save = output<{ payload: MemberPayload; memberId?: string }>();
@@ -114,6 +119,13 @@ export class MemberFormModalComponent implements OnInit {
       this.paymentType.set('FULL');
       resetMemberFormValues(this.form, this.branches().length === 1 ? this.branches()[0].id : '');
       this.partnerForm.reset({ name: '', phone: '', email: '' });
+      const pre = this.prefill();
+      if (pre) {
+        this.form.patchValue({
+          name: pre.name, phone: pre.phone, branchId: pre.branchId,
+          source: pre.source ?? null,
+        });
+      }
     }
     this.form.get('paymentFollowUpDate')?.valueChanges.subscribe(d => { if (d) this.form.get('notifyGymOnPaymentDue')?.setValue(true); });
   }
