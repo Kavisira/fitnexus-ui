@@ -311,12 +311,22 @@ export class LeadDetailModalComponent implements OnInit {
   readonly close = output<void>();
   readonly save = output<Partial<LeadPayload>>();
   readonly addNote = output<{ note: string; nextFollowUpAt: Date | null }>();
+  // Fires instead of `save` the moment staff try to conclude a
+  // not-yet-converted lead as Converted — the page shows the "does this
+  // lead need a member added?" popup and calls back into
+  // proceedWithoutMember() (No) or handles the member-form flow itself
+  // (Yes); either way nothing is saved here until that's resolved.
+  readonly requestAddMember = output<void>();
 
   readonly labelClass = LABEL;
   readonly sourceOptions = LEAD_SOURCES;
   readonly activeStatusOptions = ACTIVE_STATUS_OPTIONS;
   readonly concludeOutcomeOptions = CONCLUDE_OUTCOME_OPTIONS;
   readonly localError = signal<string | null>(null);
+  // Set once the page has resolved the add-member popup for this
+  // Conclude attempt (either answer) — lets submit() go through to the
+  // normal validate+save path on a second call instead of asking again.
+  private convertDecisionMade = signal(false);
 
   readonly noteText = signal('');
   readonly noteFollowUpAt = signal<Date | null>(null);
@@ -366,6 +376,23 @@ export class LeadDetailModalComponent implements OnInit {
 
   ngOnInit(): void {
     this.applyLead();
+
+    // Converted no longer forces staff to type a comment by hand — the
+    // box auto-fills a default the moment Conclude+Converted turns on
+    // (editable, same as if they'd typed it themselves), same spirit as
+    // the "Yes, add member" path's auto comment. Only fills while it's
+    // still blank, so it never overwrites an existing converted lead's
+    // real comment when the dialog is just reopened, and never touches
+    // the Lost reason (that still needs an actual reason typed in).
+    this.form.controls.concludeChecked.valueChanges.subscribe(() => this.maybeDefaultConcludeComment());
+    this.form.controls.concludeOutcome.valueChanges.subscribe(() => this.maybeDefaultConcludeComment());
+  }
+
+  private maybeDefaultConcludeComment(): void {
+    const { concludeChecked, concludeOutcome, concludeComment } = this.form.controls;
+    if (concludeChecked.value && concludeOutcome.value === 'CONVERTED' && !concludeComment.value.trim()) {
+      concludeComment.setValue('Converted successfully.');
+    }
   }
 
   private applyLead(): void {
@@ -373,6 +400,7 @@ export class LeadDetailModalComponent implements OnInit {
     if (!lead) {
       return;
     }
+    this.convertDecisionMade.set(false);
     const concluded = lead.status === 'CONVERTED' || lead.status === 'LOST';
     this.form.reset({
       name: lead.name,
@@ -393,12 +421,31 @@ export class LeadDetailModalComponent implements OnInit {
     });
   }
 
+  /** Called by the page once staff pick "No, proceed like today" on
+   * the add-member popup — re-enters submit(), which this time runs
+   * the normal validate+save path (comment required) since the
+   * decision is now resolved. */
+  proceedWithoutMember(): void {
+    this.convertDecisionMade.set(true);
+    this.submit();
+  }
+
   submit(): void {
     const lead = this.lead();
     if (!lead) {
       return;
     }
     const raw = this.form.getRawValue() as LeadDetailFormValue;
+
+    // Newly concluding as Converted (lead isn't Converted already) —
+    // ask whether a member still needs adding before requiring/
+    // validating a conversion comment at all, since the "add member"
+    // path auto-fills it instead of asking staff to type one.
+    if (raw.concludeChecked && raw.concludeOutcome === 'CONVERTED' && lead.status !== 'CONVERTED' && !this.convertDecisionMade()) {
+      this.requestAddMember.emit();
+      return;
+    }
+
     const err = validateLeadDetailForm(raw);
     this.localError.set(err);
     if (err) {

@@ -2,5 +2,5 @@
 // edit by hand, your changes will be overwritten on the next build.
 export const APP_VERSION = {
   version: "2.1.0",
-  buildTime: "2026-12-06T10:00:28.456Z",
+  buildTime: "2026-12-10T16:07:55.351Z",
 };

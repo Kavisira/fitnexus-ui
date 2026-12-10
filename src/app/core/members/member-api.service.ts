@@ -117,6 +117,13 @@ export interface MemberPayload {
   email?: string;
   photoDataUrl?: string;
   source?: string;
+
+  // Present only when this member is being created directly from a
+  // Lead's "Add Member" action — tells the backend which lead to mark
+  // Converted once the member is saved (see MembersService.create /
+  // leads-page.component.ts's onRequestAddMember).
+  leadId?: string;
+
   planId: string;
   offerId?: string;
   assignedTrainerEmployeeId?: string;

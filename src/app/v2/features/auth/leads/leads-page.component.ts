@@ -5,12 +5,17 @@ import { BranchStore } from '../../../../core/branches/branch-store.service';
 import { ConfirmService } from '../../../../core/confirm/confirm.service';
 import { EmployeeStore } from '../../../../core/employees/employee-store.service';
 import { Lead, LeadApiService, LeadPayload, LeadStatus } from '../../../../core/leads/lead-api.service';
+import { MemberApiService, MemberPayload } from '../../../../core/members/member-api.service';
+import { PlanApiService, Plan } from '../../../../core/plans/plan-api.service';
+import { OfferApiService, Offer } from '../../../../core/offers/offer-api.service';
 import { PermissionsService } from '../../../../core/roles/permissions.service';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { LeadCardGridComponent } from './components/lead-card-grid.component';
 import { LeadDetailModalComponent } from './components/lead-detail-modal.component';
 import { LeadFilterBarComponent } from './components/lead-filter-bar.component';
 import { LeadFormModalComponent } from './components/lead-form-modal.component';
+import { MemberFormModalComponent } from '../members/components/member-form-modal.component';
+import { MemberFormService } from '../members/services/member-form.service';
 
 /**
  * Leads — a sales/prospect CRM screen, chain-wide by default (an owner
@@ -20,16 +25,26 @@ import { LeadFormModalComponent } from './components/lead-form-modal.component';
  * card-grid pattern as Branches/Plans, with a status pill filter row
  * since status is the one dimension worth filtering on here.
  *
- * No connection to Members or Forms: marking a lead "Converted" is
- * purely a status change on the Lead record itself — it does not
- * create a Member or pre-fill anything.
+ * Converting a lead can optionally create its Member right here: when
+ * staff conclude a lead as Converted, a popup asks whether a member
+ * still needs adding — "Yes" opens the same MemberFormModalComponent
+ * the Members page uses, pre-filled with the lead's name/phone/branch,
+ * and the lead converts once that member is saved (see
+ * onRequestAddMember/onAddMemberSave). "No" proceeds exactly like
+ * before (plain status change + comment).
  */
 @Component({
   selector: 'app-v2-leads-page',
   imports: [
     LeadFilterBarComponent,
+    MemberFormModalComponent,
     LeadCardGridComponent, LeadFormModalComponent, LeadDetailModalComponent,
   ],
+  // MemberFormModalComponent needs its own MemberFormService instance,
+  // same as members-page.component.ts — it's @Injectable() (not
+  // providedIn: 'root') precisely because its form-building logic is
+  // meant to be scoped per host, not a true app-wide singleton.
+  providers: [MemberFormService],
   template: `
     <div class="flex flex-col flex-1 min-w-0 space-y-4">
       <app-lead-filter-bar
@@ -86,7 +101,23 @@ import { LeadFormModalComponent } from './components/lead-form-modal.component';
           (close)="closeDetail()"
           (save)="onSaveDetail($event)"
           (addNote)="onAddNote($event)"
+          (requestAddMember)="onRequestAddMember()"
         ></app-lead-detail-modal>
+      }
+
+      @if (addMemberVisible()) {
+        <app-member-form-modal
+          [visible]="addMemberVisible()"
+          [editingMember]="null"
+          [prefill]="addMemberPrefill()"
+          [saving]="addMemberSaving()"
+          [branches]="branches()"
+          [plans]="plans()"
+          [offers]="offers()"
+          [employees]="employees()"
+          (cancel)="addMemberVisible.set(false)"
+          (save)="onSaveMemberFromLead($event)"
+        ></app-member-form-modal>
       }
     </div>
   `,
@@ -100,6 +131,9 @@ export class V2LeadsPageComponent implements OnInit {
   private permissions = inject(PermissionsService);
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
+  private memberApi = inject(MemberApiService);
+  private planApi = inject(PlanApiService);
+  private offerApi = inject(OfferApiService);
 
   @ViewChild('detailModal') detailModal?: LeadDetailModalComponent;
 
@@ -142,6 +176,16 @@ export class V2LeadsPageComponent implements OnInit {
 
   readonly createModalVisible = signal(false);
   readonly detailLead = signal<Lead | null>(null);
+
+  // "Add Member" from a lead's Conclude->Converted popup — a lightweight
+  // prefill (name/phone/branch/source) rather than a full Member record,
+  // since this always creates a brand-new member, never edits one.
+  readonly plans = signal<Plan[]>([]);
+  readonly offers = signal<Offer[]>([]);
+  readonly addMemberVisible = signal(false);
+  readonly addMemberSaving = signal(false);
+  readonly addMemberPrefill = signal<{ name: string; phone: string; branchId: string; source?: string } | null>(null);
+  private addMemberLeadId: string | null = null;
 
   // Falls back to "just my own branch" when the user can't read the
   // Branches list — a single, unchangeable option rather than an empty
@@ -191,6 +235,12 @@ export class V2LeadsPageComponent implements OnInit {
     this.loadBranches();
     this.loadEmployees();
     this.load();
+    // Only needed for the "Add Member" popup flow (Conclude -> Converted)
+    // — loaded unconditionally up front rather than lazily on first use,
+    // same as the Members page, so the popup never has to wait on a
+    // network round-trip once staff say "Yes".
+    this.planApi.list().subscribe({ next: p => this.plans.set(p) });
+    this.offerApi.list().subscribe({ next: o => this.offers.set(o) });
   }
 
   /** Always safe to call — unlike Branches/Employees, /auth/me has no
@@ -301,6 +351,64 @@ export class V2LeadsPageComponent implements OnInit {
         // branch/employee-not-found validation returned by the backend.
         const msg = err?.error?.message ?? 'Could not save lead.';
         this.serverError.set(Array.isArray(msg) ? msg.join(' ') : msg);
+        this.toast.error(Array.isArray(msg) ? msg.join(' ') : msg);
+      },
+    });
+  }
+
+  /** Fired by the detail modal instead of its normal save, the moment
+   * staff try to conclude a not-yet-converted lead as Converted. Popup
+   * decides which of the two paths (described in this component's doc
+   * comment) to take; nothing is saved to the lead until one is picked. */
+  async onRequestAddMember(): Promise<void> {
+    const lead = this.detailLead();
+    if (!lead) {
+      return;
+    }
+    const needsMember = await this.confirm.confirm({
+      header: 'Convert lead',
+      message: 'Does this lead need a member added?',
+      acceptLabel: 'Yes, add member',
+      rejectLabel: 'No',
+    });
+    if (!needsMember) {
+      this.detailModal?.proceedWithoutMember();
+      return;
+    }
+    this.addMemberLeadId = lead.id;
+    this.addMemberPrefill.set({
+      name: lead.name,
+      phone: lead.phone,
+      branchId: lead.branchId,
+      source: lead.source ?? undefined,
+    });
+    this.detailLead.set(null);
+    this.addMemberVisible.set(true);
+  }
+
+  /** Member form's save — creates the member with leadId attached, so
+   * the backend converts this exact lead once it succeeds (see
+   * MembersService.create), regardless of whether staff edited the
+   * pre-filled name/phone along the way. Cancelling the form instead
+   * leaves the lead exactly as it was (addMemberVisible.set(false) in
+   * the template's (cancel) binding, nothing sent anywhere). */
+  onSaveMemberFromLead(event: { payload: MemberPayload; memberId?: string }): void {
+    const leadId = this.addMemberLeadId;
+    if (!leadId) {
+      return;
+    }
+    this.addMemberSaving.set(true);
+    this.memberApi.create({ ...event.payload, leadId }).subscribe({
+      next: () => {
+        this.addMemberSaving.set(false);
+        this.addMemberVisible.set(false);
+        this.addMemberLeadId = null;
+        this.toast.success('Member added — lead marked as converted.');
+        this.load();
+      },
+      error: (err) => {
+        this.addMemberSaving.set(false);
+        const msg = err?.error?.message ?? 'Could not add member.';
         this.toast.error(Array.isArray(msg) ? msg.join(' ') : msg);
       },
     });
