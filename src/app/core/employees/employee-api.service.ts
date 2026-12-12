@@ -50,6 +50,7 @@ export interface Employee {
   phone: string;
   photoUrl: string | null;
   role: EmployeeRole;
+  designation: string | null;
   status: EmploymentStatus;
   joinDate: string;
   dateOfBirth: string | null;
@@ -78,6 +79,7 @@ export interface EmployeePayload {
   email?: string;
   branchId: string;
   role?: EmployeeRole;
+  designation?: string;
   status?: EmploymentStatus;
   joinDate: string;
   dateOfBirth?: string | null;
@@ -109,6 +111,30 @@ export interface UpdateEmployeeResult {
   // and password, shown once the same way a brand-new login is. See
   // EmployeesService.update on the backend.
   login: GeneratedLogin | null;
+}
+
+// ---- Government ID documents (PAN/Aadhar/Driving Licence/Voter ID/
+// Passport) — see EmployeesService's doc comments backend-side for why
+// these are only ever fetched through the authenticated
+// getDocumentFile endpoint below, never a plain public URL. ----
+
+export const EMPLOYEE_DOCUMENT_TYPES = ['PAN', 'AADHAR', 'DRIVING_LICENCE', 'VOTER_ID', 'PASSPORT'] as const;
+export type EmployeeDocumentType = (typeof EMPLOYEE_DOCUMENT_TYPES)[number];
+
+export const EMPLOYEE_DOCUMENT_TYPE_LABELS: Record<EmployeeDocumentType, string> = {
+  PAN: 'PAN Card',
+  AADHAR: 'Aadhar Card',
+  DRIVING_LICENCE: 'Driving Licence',
+  VOTER_ID: 'Voter ID',
+  PASSPORT: 'Passport',
+};
+
+export interface EmployeeDocument {
+  id: string;
+  type: EmployeeDocumentType;
+  fileName: string;
+  mimeType: string;
+  uploadedAt: string;
 }
 
 export interface EmployeeListFilters {
@@ -221,5 +247,27 @@ export class EmployeeApiService {
 
   commitImport(rows: EmployeePayload[]): Observable<{ results: EmployeeImportCommitResultRow[] }> {
     return this.http.post<{ results: EmployeeImportCommitResultRow[] }>(`${this.base}/import/commit`, { rows });
+  }
+
+  // ---- Documents ----
+
+  listDocuments(employeeId: string): Observable<EmployeeDocument[]> {
+    return this.http.get<EmployeeDocument[]>(`${this.base}/${employeeId}/documents`);
+  }
+
+  uploadDocument(employeeId: string, type: EmployeeDocumentType, fileDataUrl: string, fileName: string): Observable<EmployeeDocument> {
+    return this.http.post<EmployeeDocument>(`${this.base}/${employeeId}/documents`, { type, fileDataUrl, fileName });
+  }
+
+  /** Fetches the raw file as a Blob (not a URL) — the frontend builds a
+   * short-lived object URL from it for previewing/downloading, since
+   * there's no public bucket link to hand out (see
+   * EmployeesController.getDocumentFile). */
+  downloadDocument(employeeId: string, documentId: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${employeeId}/documents/${documentId}/file`, { responseType: 'blob' });
+  }
+
+  removeDocument(employeeId: string, documentId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${employeeId}/documents/${documentId}`);
   }
 }

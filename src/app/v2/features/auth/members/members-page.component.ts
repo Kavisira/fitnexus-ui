@@ -25,6 +25,7 @@ import { MemberDetailModalComponent } from './components/member-detail-modal.com
 import { MemberMetricsModalComponent } from './components/member-metrics-modal.component';
 import { MemberProgressModalComponent } from './components/member-progress-modal.component';
 import { MemberFormModalComponent } from './components/member-form-modal.component';
+import { MemberImportModalComponent } from './components/member-import-modal.component';
 import { MemberFitnessModalComponent } from './components/fitness/member-fitness-modal.component';
 import { downloadInvoicePdf, exportMembersToCsv } from './services/member-download.utils';
 
@@ -44,6 +45,7 @@ import { downloadInvoicePdf, exportMembersToCsv } from './services/member-downlo
     MemberProgressModalComponent,
     MemberFormModalComponent,
     MemberFitnessModalComponent,
+    MemberImportModalComponent,
   ],
   providers: [MemberFormService],
   templateUrl: './members-page.component.html',
@@ -81,6 +83,7 @@ export class V2MembersPageComponent implements OnInit {
   readonly metricsMember = signal<Member | null>(null);
   readonly progressMember = signal<Member | null>(null);
   readonly formModalVisible = signal(false);
+  readonly importModalVisible = signal(false);
   readonly editingMember = signal<Member | null>(null);
   readonly saving = signal(false);
 

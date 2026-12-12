@@ -13,12 +13,14 @@ import { Employee } from '../../../../../../core/employees/employee-api.service'
 import { Member } from '../../../../../../core/members/member-api.service';
 import { isPlanAvailable } from '../../../plans/services/plan.utils';
 import { isOfferAvailable } from '../../../offers/services/offer.utils';
+import { DigitsOnlyDirective } from '../../../../../../shared/directives/digits-only.directive';
 
 @Component({
   selector: 'app-step-membership',
   imports: [
     CommonModule, FormsModule, ReactiveFormsModule, NzSelectModule,
     NzDatePickerModule, NzCheckboxModule, NzRadioModule, NzInputModule,
+    DigitsOnlyDirective,
   ],
   template: `
     <div [formGroup]="form()" class="space-y-4">
@@ -113,13 +115,23 @@ import { isOfferAvailable } from '../../../offers/services/offer.utils';
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Partner phone *</label>
-                  <input nz-input formControlName="phone" placeholder="Partner phone" class="!h-9 !rounded-xl" />
+                  <input nz-input appDigitsOnly type="tel" formControlName="phone" placeholder="Partner phone" class="!h-9 !rounded-xl"
+                    [class.!border-red-500]="partnerForm().get('phone')?.invalid && partnerForm().get('phone')?.touched" />
+                  @if (partnerForm().get('phone')?.invalid && partnerForm().get('phone')?.touched) {
+                    <span class="text-[11px] text-red-500 mt-0.5 block">
+                      {{ partnerForm().get('phone')?.errors?.['required'] ? 'Partner phone is required.' : 'Enter a valid phone number (digits only).' }}
+                    </span>
+                  }
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Partner email</label>
-                  <input nz-input formControlName="email" placeholder="Partner email" class="!h-9 !rounded-xl" />
+                  <input nz-input type="email" formControlName="email" placeholder="Partner email" class="!h-9 !rounded-xl"
+                    [class.!border-red-500]="partnerForm().get('email')?.invalid && partnerForm().get('email')?.touched" />
+                  @if (partnerForm().get('email')?.invalid && partnerForm().get('email')?.touched) {
+                    <span class="text-[11px] text-red-500 mt-0.5 block">Enter a valid email address.</span>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Partner price</label>

@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { PHONE_PATTERN } from '../../../../../shared/validators/validators';
 import { MemberPayload, MemberStatus, PtDuration } from '../../../../../core/members/member-api.service';
 import { Plan } from '../../../../../core/plans/plan-api.service';
 import { Offer } from '../../../../../core/offers/offer-api.service';
@@ -95,8 +96,8 @@ export class MemberFormService {
     return this.fb.group({
       branchId: ['', [Validators.required]],
       name: ['', [Validators.required, Validators.minLength(2)]],
-      phone: ['', [Validators.required]],
-      email: [''],
+      phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+      email: ['', [Validators.email]],
       source: [null as string | null],
       planId: ['', [Validators.required]],
       offerId: [null as string | null],
@@ -133,8 +134,8 @@ export class MemberFormService {
   buildPartnerForm(): FormGroup {
     return this.fb.group({
       name: ['', [Validators.required]],
-      phone: ['', [Validators.required]],
-      email: [''],
+      phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+      email: ['', [Validators.email]],
     });
   }
 

@@ -7,6 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 
 import { ThemeToggleComponent } from '../../../shared/components/theme-toggle/theme-toggle.component';
+import { DigitsOnlyDirective } from '../../../../shared/directives/digits-only.directive';
 import {
   PHONE_PATTERN,
   passwordsMatchValidator,
@@ -25,6 +26,7 @@ import { ToastService } from '../../../../core/toast/toast.service';
     NzInputModule,
     NzAlertModule,
     ThemeToggleComponent,
+    DigitsOnlyDirective,
   ],
   templateUrl: './signup.component.html',
   host: {

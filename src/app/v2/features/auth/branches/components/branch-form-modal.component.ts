@@ -12,6 +12,8 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { Branch, BranchPayload } from '../../../../../core/branches/branch-api.service';
 import { CURRENCIES } from '../../../../../core/constants/currencies';
 import { BranchFormValue, LANGUAGE_OPTIONS, validateBranchForm } from '../services/branch.utils';
+import { PHONE_PATTERN } from '../../../../../shared/validators/validators';
+import { DigitsOnlyDirective } from '../../../../../shared/directives/digits-only.directive';
 
 const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1';
 
@@ -20,6 +22,7 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
   imports: [
     ReactiveFormsModule, NzAlertModule, NzButtonModule, NzCheckboxModule,
     NzIconModule, NzInputModule, NzInputNumberModule, NzModalModule, NzSelectModule,
+    DigitsOnlyDirective,
   ],
   template: `
     <nz-modal
@@ -71,11 +74,19 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label [class]="labelClass" for="phone">Phone</label>
-                <input nz-input id="phone" type="tel" formControlName="phone" class="!h-9 !rounded-lg" />
+                <input nz-input id="phone" type="tel" appDigitsOnly formControlName="phone" class="!h-9 !rounded-lg"
+                  [class.!border-red-500]="form.controls.phone.invalid && form.controls.phone.touched" />
+                @if (form.controls.phone.invalid && form.controls.phone.touched) {
+                  <span class="text-[11px] text-red-500 mt-0.5 block">Enter a valid phone number (digits only).</span>
+                }
               </div>
               <div>
                 <label [class]="labelClass" for="email">Email</label>
-                <input nz-input id="email" type="email" formControlName="email" class="!h-9 !rounded-lg" />
+                <input nz-input id="email" type="email" formControlName="email" class="!h-9 !rounded-lg"
+                  [class.!border-red-500]="form.controls.email.invalid && form.controls.email.touched" />
+                @if (form.controls.email.invalid && form.controls.email.touched) {
+                  <span class="text-[11px] text-red-500 mt-0.5 block">Enter a valid email address.</span>
+                }
               </div>
             </div>
           </section>
@@ -154,7 +165,7 @@ export class BranchFormModalComponent implements OnInit {
   readonly form = this.fb.nonNullable.group({
     location: ['', [Validators.required, Validators.minLength(3)]],
     address: [''],
-    phone: [''],
+    phone: ['', [Validators.pattern(PHONE_PATTERN)]],
     email: ['', [Validators.email]],
     // No dedicated field — always sent/shown as UTC.
     timezone: ['UTC'],
