@@ -26,7 +26,9 @@ import { Employee } from '../../../../../core/employees/employee-api.service';
                       <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">Login</span>
                     }
                   </div>
-                  <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">{{ emp.role }}</span>
+                  <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                    {{ emp.role }}{{ emp.designation ? ' · ' + emp.designation : '' }}
+                  </span>
                 </div>
               </div>
 

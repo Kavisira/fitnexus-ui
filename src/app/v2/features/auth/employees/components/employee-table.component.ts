@@ -84,7 +84,7 @@ import { Employee } from '../../../../../core/employees/employee-api.service';
 
               <td nzAlign="left" class="py-3 px-3">
                 <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                  {{ emp.role }}
+                  {{ emp.role }}{{ emp.designation ? ' · ' + emp.designation : '' }}
                 </span>
               </td>
 

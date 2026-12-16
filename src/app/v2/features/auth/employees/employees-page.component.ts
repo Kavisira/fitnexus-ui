@@ -60,6 +60,10 @@ export class V2EmployeesPageComponent implements OnInit {
   readonly saving = signal(false);
   readonly creatingLogin = signal(false);
   readonly generatedLogin = signal<GeneratedLogin | null>(null);
+  // 2 = Documents — see onSaveEmployee's create branch. Reset to 0 by
+  // openCreate/openEdit so it never leaks into a normal, unrelated
+  // open of the modal.
+  readonly formModalInitialStep = signal(0);
 
   readonly performanceModalVisible = signal(false);
   readonly performanceEmployee = signal<Employee | null>(null);
@@ -115,11 +119,13 @@ export class V2EmployeesPageComponent implements OnInit {
 
   openCreate(): void {
     this.editingEmployee.set(null);
+    this.formModalInitialStep.set(0);
     this.formModalVisible.set(true);
   }
 
   openEdit(emp: Employee): void {
     this.editingEmployee.set(emp);
+    this.formModalInitialStep.set(0);
     this.formModalVisible.set(true);
   }
 
@@ -149,10 +155,20 @@ export class V2EmployeesPageComponent implements OnInit {
       this.employeeApi.create(event.payload as EmployeePayload).subscribe({
         next: result => {
           this.saving.set(false);
-          this.formModalVisible.set(false);
-          this.toast.success('Employee created successfully.');
+          this.toast.success('Employee created — add their ID documents now, or later from Edit.');
           this.employeeStore.reload();
           if (result.login) this.generatedLogin.set(result.login);
+          // Reopen the same modal, now pointed at the just-created
+          // employee's real id, landed straight on Documents — closed
+          // and reopened a tick later (not just re-pointed in place) so
+          // the component's ngOnInit actually reruns and picks up both
+          // the new editingEmployee and this initialStep.
+          this.formModalVisible.set(false);
+          this.formModalInitialStep.set(2);
+          setTimeout(() => {
+            this.editingEmployee.set(result.employee);
+            this.formModalVisible.set(true);
+          });
         },
         error: err => { this.saving.set(false); this.toast.error(err?.error?.message ?? 'Failed to create employee.'); },
       });

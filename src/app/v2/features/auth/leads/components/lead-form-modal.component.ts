@@ -11,6 +11,8 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { LeadPayload } from '../../../../../core/leads/lead-api.service';
 import { LEAD_SOURCES } from '../../../../../core/constants/lead-sources';
 import { LeadCreateFormValue, validateLeadCreateForm } from '../services/lead.utils';
+import { PHONE_PATTERN } from '../../../../../shared/validators/validators';
+import { DigitsOnlyDirective } from '../../../../../shared/directives/digits-only.directive';
 
 const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1';
 
@@ -24,7 +26,7 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
   selector: 'app-lead-form-modal',
   imports: [
     ReactiveFormsModule, NzAlertModule, NzButtonModule, NzDatePickerModule,
-    NzIconModule, NzInputModule, NzModalModule, NzSelectModule,
+    NzIconModule, NzInputModule, NzModalModule, NzSelectModule, DigitsOnlyDirective,
   ],
   template: `
     <nz-modal
@@ -62,11 +64,21 @@ const LABEL = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1
               </div>
               <div>
                 <label [class]="labelClass" for="c-phone">Phone *</label>
-                <input nz-input id="c-phone" type="tel" formControlName="phone" class="!h-9 !rounded-lg" />
+                <input nz-input id="c-phone" type="tel" appDigitsOnly formControlName="phone" class="!h-9 !rounded-lg"
+                  [class.!border-red-500]="form.controls.phone.invalid && form.controls.phone.touched" />
+                @if (form.controls.phone.invalid && form.controls.phone.touched) {
+                  <span class="text-[11px] text-red-500 mt-0.5 block">
+                    {{ form.controls.phone.errors?.['required'] ? 'Phone is required.' : 'Enter a valid phone number (digits only).' }}
+                  </span>
+                }
               </div>
               <div>
                 <label [class]="labelClass" for="c-email">Email</label>
-                <input nz-input id="c-email" type="email" formControlName="email" class="!h-9 !rounded-lg" />
+                <input nz-input id="c-email" type="email" formControlName="email" class="!h-9 !rounded-lg"
+                  [class.!border-red-500]="form.controls.email.invalid && form.controls.email.touched" />
+                @if (form.controls.email.invalid && form.controls.email.touched) {
+                  <span class="text-[11px] text-red-500 mt-0.5 block">Enter a valid email address.</span>
+                }
               </div>
             </div>
           </section>
@@ -171,7 +183,7 @@ export class LeadFormModalComponent implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
-    phone: ['', [Validators.required, Validators.minLength(5)]],
+    phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
     email: ['', [Validators.email]],
     branchId: ['', [Validators.required]],
     source: ['Walk-in'],

@@ -6,6 +6,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { MEMBER_SOURCES } from '../../../../../../core/constants/member-sources';
+import { DigitsOnlyDirective } from '../../../../../../shared/directives/digits-only.directive';
 
 @Component({
   selector: 'app-step-personal',
@@ -16,6 +17,7 @@ import { MEMBER_SOURCES } from '../../../../../../core/constants/member-sources'
     NzSelectModule,
     NzButtonModule,
     NzIconModule,
+    DigitsOnlyDirective,
   ],
   template: `
     <div [formGroup]="form()" class="space-y-4">
@@ -65,13 +67,16 @@ import { MEMBER_SOURCES } from '../../../../../../core/constants/member-sources'
           <input
             nz-input
             type="tel"
+            appDigitsOnly
             formControlName="phone"
             placeholder="e.g. +91 98765 43210"
             class="!h-9 !rounded-xl"
             [class.!border-red-500]="form().get('phone')?.invalid && form().get('phone')?.touched"
           />
           @if (form().get('phone')?.invalid && form().get('phone')?.touched) {
-            <span class="text-[11px] text-red-500 mt-0.5 block">Phone number is required.</span>
+            <span class="text-[11px] text-red-500 mt-0.5 block">
+              {{ form().get('phone')?.errors?.['required'] ? 'Phone number is required.' : 'Enter a valid phone number (digits only).' }}
+            </span>
           }
         </div>
       </div>
@@ -86,7 +91,11 @@ import { MEMBER_SOURCES } from '../../../../../../core/constants/member-sources'
             formControlName="email"
             placeholder="john@example.com"
             class="!h-9 !rounded-xl"
+            [class.!border-red-500]="form().get('email')?.invalid && form().get('email')?.touched"
           />
+          @if (form().get('email')?.invalid && form().get('email')?.touched) {
+            <span class="text-[11px] text-red-500 mt-0.5 block">Enter a valid email address.</span>
+          }
         </div>
 
         <div>

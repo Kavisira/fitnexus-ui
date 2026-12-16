@@ -41,6 +41,7 @@
     [(viewMode)]="viewMode"
     (clearFilters)="clearFilters()"
     (exportCsv)="exportCsv()"
+    (openImport)="importModalVisible.set(true)"
     (openCreate)="openCreate()"
   ></app-member-filter-bar>
 
@@ -125,6 +126,16 @@
       [canWrite]="canWriteFitness()"
       (closed)="fitnessDialogVisible.set(false)"
     ></app-member-fitness-modal>
+  }
+
+  <!-- CSV Import Modal -->
+  @if (importModalVisible()) {
+    <app-member-import-modal
+      [visible]="importModalVisible()"
+      [branches]="branchStore.branches()"
+      (close)="importModalVisible.set(false)"
+      (imported)="fetchMembers()"
+    ></app-member-import-modal>
   }
 </div>
 
