@@ -183,7 +183,17 @@
           </ul>
 
           <div class="mt-2.5">
-            @if (isCurrentTier(t.tier)) {
+            @if (isRenewTarget(t.tier)) {
+              <button
+                nz-button nzType="primary" type="button"
+                [nzLoading]="checkingOutTier() === t.tier"
+                class="!bg-blue-700 hover:!bg-blue-800 !rounded-lg w-full"
+                (click)="upgrade(t.tier)"
+              >
+                <span nz-icon nzType="reload"></span>
+                Renew
+              </button>
+            } @else if (isCurrentTier(t.tier)) {
               <button nz-button nzType="default" type="button" [disabled]="true" class="!rounded-lg w-full">Current plan</button>
             } @else if (t.tier === 'ENTERPRISE') {
               <button nz-button nzType="default" type="button" class="!rounded-lg w-full" (click)="upgrade(t.tier)">Contact us</button>

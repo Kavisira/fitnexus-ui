@@ -120,8 +120,9 @@ import { MemberCard } from '../models/member-card.model';
             </div>
           </div>
 
-          <!-- Close Action -->
-          <div class="flex justify-end pt-2">
+          <!-- Close / Renew Actions -->
+          <div class="flex justify-end gap-2 pt-2">
+            <button nz-button nzType="primary" (click)="renew.emit()" class="!rounded-xl font-semibold">Renew Membership</button>
             <button nz-button nzType="default" (click)="close.emit()" class="!rounded-xl font-semibold">Close</button>
           </div>
         </div>
@@ -132,5 +133,6 @@ import { MemberCard } from '../models/member-card.model';
 export class MemberDetailModalComponent {
   readonly card = input<MemberCard | null>(null);
   readonly close = output<void>();
+  readonly renew = output<void>();
 }
 

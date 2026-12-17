@@ -110,6 +110,14 @@ export interface PartnerMemberPayload {
   email?: string;
 }
 
+export interface RenewMemberPayload {
+  planId?: string;
+  offerId?: string;
+  startDate?: string;
+  amountPaid: number;
+  paymentMode?: string;
+}
+
 export interface MemberPayload {
   branchId: string;
   name: string;
@@ -260,6 +268,13 @@ export class MemberApiService {
 
   update(id: string, payload: Partial<MemberPayload>): Observable<Member> {
     return this.http.patch<Member>(`${this.base}/${id}`, payload);
+  }
+
+  // Dedicated renewal transaction — see MembersService.renew (backend)
+  // for why this is a separate call from update() rather than just
+  // re-sending planId/startDate through the generic edit endpoint.
+  renew(id: string, payload: RenewMemberPayload): Observable<Member> {
+    return this.http.post<Member>(`${this.base}/${id}/renew`, payload);
   }
 
   remove(id: string): Observable<void> {

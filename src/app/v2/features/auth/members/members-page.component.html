@@ -92,7 +92,19 @@
 
   <!-- Modals -->
   @if (detailCard()) {
-    <app-member-detail-modal [card]="detailCard()" (close)="detailCard.set(null)"></app-member-detail-modal>
+    <app-member-detail-modal
+      [card]="detailCard()"
+      (close)="detailCard.set(null)"
+      (renew)="renewCard.set(detailCard()); detailCard.set(null)"
+    ></app-member-detail-modal>
+  }
+
+  @if (renewCard()) {
+    <app-renew-member-modal
+      [card]="renewCard()"
+      (close)="renewCard.set(null)"
+      (renewed)="renewCard.set(null); fetchMembers()"
+    ></app-renew-member-modal>
   }
 
   @if (metricsMember()) {
