@@ -88,9 +88,31 @@ export interface EmployeePayload {
   // "Create login" checkbox on the create form — see EmployeesService
   // for the username/password auto-generation this triggers.
   createLogin?: boolean;
+  // Set after the admin confirms the "same person, share this login"
+  // dialog that a SameOrgLoginConflictError triggers below. Resubmits
+  // the exact same create() call with this added, instead of
+  // generating a brand-new login.
+  linkExistingLoginUserId?: string;
   // Full replace-set on every save — omit on create to start blank, omit
   // on update to leave the existing list untouched, send [] to clear it.
   components?: SalaryComponent[];
+}
+
+// The 409 body EmployeesService.create throws when createLogin's phone
+// number already has a login elsewhere in this org — see its
+// sameOrgLoginConflict doc comment. Caught from the HttpErrorResponse
+// (err.error), not a success response.
+export interface SameOrgLoginConflictError {
+  sameOrgLoginConflict: true;
+  existingUserId: string;
+  existingEmployeeName: string;
+  existingBranchName: string;
+  message: string;
+}
+
+export function isSameOrgLoginConflict(err: unknown): err is { error: SameOrgLoginConflictError } {
+  const body = (err as { error?: unknown })?.error;
+  return !!body && (body as SameOrgLoginConflictError).sameOrgLoginConflict === true;
 }
 
 export interface GeneratedLogin {
@@ -207,8 +229,13 @@ export class EmployeeApiService {
    * login" checkbox left unchecked). Same generation rules as the
    * checkbox — requires the employee to already have a DOB and an
    * eligible role. */
-  createLogin(id: string): Observable<GeneratedLogin> {
-    return this.http.post<GeneratedLogin>(`${this.base}/${id}/create-login`, {});
+  // linkExistingLoginUserId: set after the admin confirms the "same
+  // person, share this login" dialog triggered by a
+  // SameOrgLoginConflictError — see EmployeesService.createLoginForEmployee
+  // on the backend. Returns null (not a new username/password) in that
+  // case, since it's reusing an existing login rather than creating one.
+  createLogin(id: string, linkExistingLoginUserId?: string): Observable<GeneratedLogin | null> {
+    return this.http.post<GeneratedLogin | null>(`${this.base}/${id}/create-login`, { linkExistingLoginUserId });
   }
 
   /** Owner-only (enforced server-side) — the username and password for

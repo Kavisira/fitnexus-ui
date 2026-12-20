@@ -110,6 +110,14 @@ export interface PartnerMemberPayload {
   email?: string;
 }
 
+export interface RenewMemberPayload {
+  planId?: string;
+  offerId?: string;
+  startDate?: string;
+  amountPaid: number;
+  paymentMode?: string;
+}
+
 export interface MemberPayload {
   branchId: string;
   name: string;
@@ -262,6 +270,13 @@ export class MemberApiService {
     return this.http.patch<Member>(`${this.base}/${id}`, payload);
   }
 
+  // Dedicated renewal transaction — see MembersService.renew (backend)
+  // for why this is a separate call from update() rather than just
+  // re-sending planId/startDate through the generic edit endpoint.
+  renew(id: string, payload: RenewMemberPayload): Observable<Member> {
+    return this.http.post<Member>(`${this.base}/${id}/renew`, payload);
+  }
+
   remove(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
@@ -282,6 +297,13 @@ export class MemberApiService {
   // failing gracefully.
   downloadInvoicePdf(memberId: string): Observable<Blob> {
     return this.http.get(`${this.base}/${memberId}/invoice/pdf`, { responseType: 'blob' });
+  }
+
+  // Manual-only WhatsApp invoice send (the only way the invoice ever
+  // goes out now — create/renew/balance-settle no longer auto-send).
+  // Member-only recipient.
+  sendInvoice(memberId: string): Observable<{ sent: boolean }> {
+    return this.http.post<{ sent: boolean }>(`${this.base}/${memberId}/invoice/send`, {});
   }
 
   // ---- Bulk import (CSV) ----

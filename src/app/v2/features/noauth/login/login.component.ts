@@ -1,14 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzRadioModule } from 'ng-zorro-antd/radio';
 
 import { ThemeToggleComponent } from '../../../shared/components/theme-toggle/theme-toggle.component';
-import { AuthApiService } from '../../../../core/auth/auth-api.service';
+import { AuthApiService, BranchSelectionOption, isBranchSelectionRequired, TokenResponse } from '../../../../core/auth/auth-api.service';
 import { TokenStorage } from '../../../../core/auth/token-storage.service';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { ConfirmService } from '../../../../core/confirm/confirm.service';
@@ -17,12 +18,14 @@ import { ConfirmService } from '../../../../core/confirm/confirm.service';
   selector: 'app-v2-login',
   imports: [
     ReactiveFormsModule,
+    FormsModule,
     RouterLink,
     NzButtonModule,
     NzInputModule,
     NzCheckboxModule,
     NzAlertModule,
     NzIconModule,
+    NzRadioModule,
     ThemeToggleComponent,
   ],
   template: `
@@ -49,6 +52,40 @@ import { ConfirmService } from '../../../../core/confirm/confirm.service';
           </p>
         </div>
 
+        @if (branchOptions(); as options) {
+          <!-- This login is shared across more than one branch (see
+               Employee.loginUserId on the backend) — the password was
+               already verified by the login() call; this step just
+               picks which employee/branch to act as for this session. -->
+          <div class="space-y-4">
+            <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">
+              This login is linked to more than one branch. Which one would you like to work in?
+            </p>
+            <nz-radio-group [(ngModel)]="selectedEmployeeId" class="flex flex-col gap-2">
+              @for (opt of options; track opt.employeeId) {
+                <label nz-radio [nzValue]="opt.employeeId" class="!flex !items-center">
+                  {{ opt.branchName }} — {{ opt.role }}
+                </label>
+              }
+            </nz-radio-group>
+            @if (errorMessage(); as msg) {
+              <nz-alert nzType="error" [nzMessage]="msg" nzShowIcon class="rounded-xl"></nz-alert>
+            }
+            <button
+              nz-button
+              nzType="primary"
+              nzSize="large"
+              nzBlock
+              type="button"
+              [nzLoading]="submitting()"
+              [disabled]="!selectedEmployeeId"
+              (click)="onSelectBranch()"
+              class="!h-11 !rounded-xl !font-semibold !mt-2 shadow-sm !bg-blue-600 hover:!bg-blue-700"
+            >
+              Continue
+            </button>
+          </div>
+        } @else {
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
           <!-- Email / Phone Field -->
           <div>
@@ -124,6 +161,7 @@ import { ConfirmService } from '../../../../core/confirm/confirm.service';
             Login
           </button>
         </form>
+        }
 
         <!-- Sign Up Link -->
         <div class="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
@@ -147,6 +185,13 @@ export class V2LoginComponent {
 
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
+
+  // Set only when login() responds with requiresBranchSelection — see
+  // BranchSelectionRequired's doc comment. Non-null switches the
+  // template to the branch picker in place of the normal form.
+  readonly branchOptions = signal<BranchSelectionOption[] | null>(null);
+  private selectionToken: string | null = null;
+  selectedEmployeeId: string | null = null;
 
   readonly form = this.fb.group({
     identifier: ['', [Validators.required]],
@@ -176,22 +221,14 @@ export class V2LoginComponent {
     this.authApi.login({ identifier: identifier!, password: password!, rememberMe: !!rememberMe }).subscribe({
       next: (res) => {
         this.submitting.set(false);
-        this.tokenStorage.set(res.accessToken);
-        this.toast.success('Logged in successfully.');
 
-        if (res.subscription?.isExpired) {
-          this.confirmDialog
-            .alert({
-              header: 'Subscription expired',
-              message: 'Your trial or plan has ended. Please upgrade to continue using FitNexus.',
-              okLabel: 'Go to Billing',
-            })
-            .then(() => this.router.navigate(['/billing']));
+        if (isBranchSelectionRequired(res)) {
+          this.selectionToken = res.selectionToken;
+          this.branchOptions.set(res.options);
           return;
         }
 
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard';
-        this.router.navigateByUrl(returnUrl);
+        this.afterTokenIssued(res);
       },
       error: (err) => {
         this.submitting.set(false);
@@ -207,5 +244,48 @@ export class V2LoginComponent {
         this.toast.error(message);
       },
     });
+  }
+
+  // Step 2 — only reachable once branchOptions() is set. Reuses the
+  // exact same success handling as a normal single-branch login.
+  onSelectBranch(): void {
+    if (!this.selectionToken || !this.selectedEmployeeId) return;
+    this.errorMessage.set(null);
+    this.submitting.set(true);
+    this.authApi.selectBranch(this.selectionToken, this.selectedEmployeeId).subscribe({
+      next: (res) => {
+        this.submitting.set(false);
+        this.afterTokenIssued(res);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        const message = err?.error?.message ?? 'Could not continue — please log in again.';
+        this.errorMessage.set(message);
+        this.toast.error(message);
+        // Expired/invalid selection token — back to the start rather
+        // than leaving them stuck on a picker that can no longer work.
+        this.branchOptions.set(null);
+        this.selectionToken = null;
+      },
+    });
+  }
+
+  private afterTokenIssued(res: { accessToken: string; subscription?: TokenResponse['subscription'] }): void {
+    this.tokenStorage.set(res.accessToken);
+    this.toast.success('Logged in successfully.');
+
+    if (res.subscription?.isExpired) {
+      this.confirmDialog
+        .alert({
+          header: 'Subscription expired',
+          message: 'Your trial or plan has ended. Please upgrade to continue using FitNexus.',
+          okLabel: 'Go to Billing',
+        })
+        .then(() => this.router.navigate(['/billing']));
+      return;
+    }
+
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard';
+    this.router.navigateByUrl(returnUrl);
   }
 }

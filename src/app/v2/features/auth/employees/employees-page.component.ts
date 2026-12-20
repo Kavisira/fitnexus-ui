@@ -11,6 +11,7 @@ import {
   EmployeeRole,
   EmploymentStatus,
   GeneratedLogin,
+  isSameOrgLoginConflict,
   JobTitle,
   UpdateEmployeePayload,
 } from '../../../../core/employees/employee-api.service';
@@ -152,27 +153,52 @@ export class V2EmployeesPageComponent implements OnInit {
       });
     } else {
       this.saving.set(true);
-      this.employeeApi.create(event.payload as EmployeePayload).subscribe({
-        next: result => {
-          this.saving.set(false);
-          this.toast.success('Employee created — add their ID documents now, or later from Edit.');
-          this.employeeStore.reload();
-          if (result.login) this.generatedLogin.set(result.login);
-          // Reopen the same modal, now pointed at the just-created
-          // employee's real id, landed straight on Documents — closed
-          // and reopened a tick later (not just re-pointed in place) so
-          // the component's ngOnInit actually reruns and picks up both
-          // the new editingEmployee and this initialStep.
-          this.formModalVisible.set(false);
-          this.formModalInitialStep.set(2);
-          setTimeout(() => {
-            this.editingEmployee.set(result.employee);
-            this.formModalVisible.set(true);
-          });
-        },
-        error: err => { this.saving.set(false); this.toast.error(err?.error?.message ?? 'Failed to create employee.'); },
-      });
+      this.createEmployee(event.payload as EmployeePayload);
     }
+  }
+
+  // Split out of onSaveEmployee so the sameOrgLoginConflict retry below
+  // can resubmit the exact same payload (plus linkExistingLoginUserId)
+  // without duplicating the success handling.
+  private createEmployee(payload: EmployeePayload): void {
+    this.employeeApi.create(payload).subscribe({
+      next: result => {
+        this.saving.set(false);
+        this.toast.success('Employee created — add their ID documents now, or later from Edit.');
+        this.employeeStore.reload();
+        if (result.login) this.generatedLogin.set(result.login);
+        // Reopen the same modal, now pointed at the just-created
+        // employee's real id, landed straight on Documents — closed
+        // and reopened a tick later (not just re-pointed in place) so
+        // the component's ngOnInit actually reruns and picks up both
+        // the new editingEmployee and this initialStep.
+        this.formModalVisible.set(false);
+        this.formModalInitialStep.set(2);
+        setTimeout(() => {
+          this.editingEmployee.set(result.employee);
+          this.formModalVisible.set(true);
+        });
+      },
+      error: async err => {
+        if (isSameOrgLoginConflict(err)) {
+          this.saving.set(false);
+          const conflict = err.error;
+          const ok = await this.confirm.confirm({
+            header: 'Login already exists',
+            message: `This phone number already has a login — ${conflict.existingEmployeeName} at ${conflict.existingBranchName}. Is this the same person getting access to a second branch?`,
+            acceptLabel: 'Yes, same person — link login',
+            rejectLabel: 'No, different person',
+          });
+          if (ok) {
+            this.saving.set(true);
+            this.createEmployee({ ...payload, linkExistingLoginUserId: conflict.existingUserId });
+          }
+          return;
+        }
+        this.saving.set(false);
+        this.toast.error(err?.error?.message ?? 'Failed to create employee.');
+      },
+    });
   }
 
   async deleteEmployee(emp: Employee): Promise<void> {
@@ -223,16 +249,33 @@ export class V2EmployeesPageComponent implements OnInit {
     });
   }
 
-  onGenerateLogin(emp: Employee): void {
+  onGenerateLogin(emp: Employee, linkExistingLoginUserId?: string): void {
     this.creatingLogin.set(true);
-    this.employeeApi.createLogin(emp.id).subscribe({
+    this.employeeApi.createLogin(emp.id, linkExistingLoginUserId).subscribe({
       next: login => {
         this.creatingLogin.set(false);
-        this.generatedLogin.set(login);
-        this.toast.success('Login created.');
+        this.toast.success(login ? 'Login created.' : 'Login linked — this employee now shares the existing login.');
+        if (login) this.generatedLogin.set(login);
         this.employeeStore.reload();
       },
-      error: err => { this.creatingLogin.set(false); this.toast.error(err?.error?.message ?? 'Failed to generate login.'); },
+      error: async err => {
+        if (isSameOrgLoginConflict(err)) {
+          this.creatingLogin.set(false);
+          const conflict = err.error;
+          const ok = await this.confirm.confirm({
+            header: 'Login already exists',
+            message: `This phone number already has a login — ${conflict.existingEmployeeName} at ${conflict.existingBranchName}. Is this the same person getting access to a second branch?`,
+            acceptLabel: 'Yes, same person — link login',
+            rejectLabel: 'No, different person',
+          });
+          if (ok) {
+            this.onGenerateLogin(emp, conflict.existingUserId);
+          }
+          return;
+        }
+        this.creatingLogin.set(false);
+        this.toast.error(err?.error?.message ?? 'Failed to generate login.');
+      },
     });
   }
 

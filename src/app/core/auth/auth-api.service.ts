@@ -39,6 +39,30 @@ export interface TokenResponse {
   subscription?: SubscriptionSummary | null;
 }
 
+// A branch-selection option on a login shared across more than one
+// branch's employee record (see Employee.loginUserId on the backend).
+export interface BranchSelectionOption {
+  employeeId: string;
+  branchName: string;
+  role: string;
+}
+
+// login() returns this instead of TokenResponse when the identifier's
+// login is linked to more than one branch's employee record — no
+// token is issued yet, the frontend must show `options` and then call
+// selectBranch() with the chosen one.
+export interface BranchSelectionRequired {
+  requiresBranchSelection: true;
+  selectionToken: string;
+  options: BranchSelectionOption[];
+}
+
+export function isBranchSelectionRequired(
+  response: TokenResponse | BranchSelectionRequired,
+): response is BranchSelectionRequired {
+  return (response as BranchSelectionRequired).requiresBranchSelection === true;
+}
+
 export interface MeResponse {
   userId: string;
   name: string;
@@ -72,8 +96,14 @@ export class AuthApiService {
     return this.http.post<{ message: string }>(`${this.base}/register/resend-otp`, { email });
   }
 
-  login(payload: LoginPayload): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${this.base}/login`, payload);
+  login(payload: LoginPayload): Observable<TokenResponse | BranchSelectionRequired> {
+    return this.http.post<TokenResponse | BranchSelectionRequired>(`${this.base}/login`, payload);
+  }
+
+  // Step 2 of a multi-branch login — see BranchSelectionRequired's doc
+  // comment. Returns a normal TokenResponse, same as a plain login.
+  selectBranch(selectionToken: string, employeeId: string): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>(`${this.base}/login/select-branch`, { selectionToken, employeeId });
   }
 
   forgotPassword(identifier: string): Observable<{ message: string }> {

@@ -311,6 +311,16 @@ export class V2BillingPageComponent implements OnInit {
     return this.status()?.tier === tier;
   }
 
+  // The org's own current tier, but expired — whether that's a
+  // never-converted TRIALING org past its trial end date, or a paid
+  // org whose last charge/mandate failed. Previously this tier's
+  // button just stayed disabled as "Current plan" with no way to pay
+  // again for it — checkout() itself has no same-tier restriction, so
+  // this only needed a frontend button, not a backend change.
+  isRenewTarget(tier: SubscriptionTier): boolean {
+    return this.isCurrentTier(tier) && !!this.status()?.isExpired;
+  }
+
   statusLabel(): string {
     const s = this.status()?.status;
     return s ? (this.statusLabels[s] ?? s) : 'Unknown';

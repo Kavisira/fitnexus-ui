@@ -35,11 +35,14 @@ import { DigitsOnlyDirective } from '../../../../../../shared/directives/digits-
         </div>
         <div>
           <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Membership plan *</label>
-          <nz-select formControlName="planId" [nzShowSearch]="true" nzPlaceHolder="Select plan" class="w-full !h-9">
+          <nz-select formControlName="planId" [nzShowSearch]="true" nzPlaceHolder="Select plan" class="w-full !h-9" [nzDisabled]="branchPlans().length === 0">
             @for (p of branchPlans(); track p.id) {
               <nz-option [nzLabel]="p.name + (p.price ? ' (' + p.price + ')' : '')" [nzValue]="p.id"></nz-option>
             }
           </nz-select>
+          @if (branchPlans().length === 0) {
+            <p class="text-xs text-red-500 mt-1 mb-0">No plans available in this branch. Add one from the Plans screen first.</p>
+          }
         </div>
       </div>
 
@@ -85,9 +88,6 @@ import { DigitsOnlyDirective } from '../../../../../../shared/directives/digits-
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-center">
-        <label nz-checkbox formControlName="isTrial">
-          <span class="text-xs font-semibold text-gray-900 dark:text-white">Trial membership</span>
-        </label>
         @if (isEditing()) {
           <div>
             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Member status</label>
@@ -198,7 +198,14 @@ export class StepMembershipComponent implements OnInit {
   readonly branchPlans = computed(() => {
     const bId = this.currentBranchId() || this.form().get('branchId')?.value || this.selectedBranchId();
     const all = this.plans();
-    const byBranch = !bId ? all : (all.filter(p => p.branchId === bId).length > 0 ? all.filter(p => p.branchId === bId) : all);
+    // Strictly this branch's own plans only — a branch with none (or
+    // none currently available) shows an empty dropdown + message
+    // (see the template below), never another branch's plans. This
+    // used to fall back to showing every branch's plans whenever this
+    // branch's own list came up empty (including when ALL of this
+    // branch's plans were simply expired/not-started), which is
+    // exactly the cross-branch leak TC-040 caught.
+    const byBranch = !bId ? all : all.filter(p => p.branchId === bId);
     // Hide plans that aren't currently assignable (not started yet /
     // expired) — except the one already selected, so editing a member
     // who's on an since-expired plan never silently loses their
