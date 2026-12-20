@@ -35,6 +35,7 @@ export class MemberTableComponent {
   readonly viewFitness = output<Member>();
   readonly logMetrics = output<Member>();
   readonly downloadInvoice = output<Member>();
+  readonly sendInvoice = output<Member>();
   readonly editMember = output<Member>();
   readonly deleteMember = output<Member>();
 

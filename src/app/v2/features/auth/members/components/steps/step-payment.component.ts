@@ -127,14 +127,9 @@ import { PAYMENT_MODES } from '../../../../../../core/constants/payment-modes';
               <div>
                 <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Follow-up date for balance</label>
                 <nz-date-picker formControlName="paymentFollowUpDate" class="w-full !h-9 !rounded-xl"></nz-date-picker>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Send WhatsApp payment reminder to</label>
-                <div class="flex items-center gap-4">
-                  <label nz-checkbox formControlName="notifyMemberOnPaymentDue"><span class="text-xs">Member</span></label>
-                  <label nz-checkbox formControlName="notifyGymOnPaymentDue"><span class="text-xs">Gym (you)</span></label>
-                </div>
+                <p class="text-xs text-gray-400 mt-1 mb-0">
+                  On this date, a WhatsApp payment reminder is sent automatically to both the member and you (the gym owner).
+                </p>
               </div>
             </div>
           }
@@ -170,9 +165,9 @@ export class StepPaymentComponent {
 
   readonly paymentModes = PAYMENT_MODES;
   readonly ptDurationOptions: { label: string; value: PtDuration }[] = [
-    { label: 'Monthly (1 mo)', value: 'MONTHLY' },
-    { label: 'Quarterly (3 mo)', value: 'QUARTERLY' },
-    { label: 'Half-yearly (6 mo)', value: 'HALF_YEARLY' },
-    { label: 'Yearly (12 mo)', value: 'YEARLY' },
+    { label: '1 Month', value: 'MONTHLY' },
+    { label: '3 Months', value: 'QUARTERLY' },
+    { label: '6 Months', value: 'HALF_YEARLY' },
+    { label: '12 Months', value: 'YEARLY' },
   ];
 }

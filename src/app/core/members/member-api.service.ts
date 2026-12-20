@@ -299,6 +299,13 @@ export class MemberApiService {
     return this.http.get(`${this.base}/${memberId}/invoice/pdf`, { responseType: 'blob' });
   }
 
+  // Manual-only WhatsApp invoice send (the only way the invoice ever
+  // goes out now — create/renew/balance-settle no longer auto-send).
+  // Member-only recipient.
+  sendInvoice(memberId: string): Observable<{ sent: boolean }> {
+    return this.http.post<{ sent: boolean }>(`${this.base}/${memberId}/invoice/send`, {});
+  }
+
   // ---- Bulk import (CSV) ----
 
   parseImportCsv(branchId: string, csvContent: string): Observable<{ rows: ImportedMemberRow[] }> {

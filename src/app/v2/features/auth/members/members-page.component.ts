@@ -244,6 +244,16 @@ export class V2MembersPageComponent implements OnInit {
     });
   }
 
+  sendInvoice(member: Member): void {
+    this.memberApi.sendInvoice(member.id).subscribe({
+      next: () => this.toast.success(`Invoice sent to ${member.name}.`),
+      error: (err) => {
+        const msg = err?.error?.message ?? 'Could not send invoice.';
+        this.toast.error(Array.isArray(msg) ? msg.join(' ') : msg);
+      },
+    });
+  }
+
   async deleteMember(member: Member): Promise<void> {
     const ok = await this.confirm.confirm({
       header: 'Delete Member',

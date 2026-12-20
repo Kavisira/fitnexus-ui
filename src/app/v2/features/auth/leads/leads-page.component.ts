@@ -4,7 +4,8 @@ import { AuthApiService, MeResponse } from '../../../../core/auth/auth-api.servi
 import { BranchStore } from '../../../../core/branches/branch-store.service';
 import { ConfirmService } from '../../../../core/confirm/confirm.service';
 import { EmployeeStore } from '../../../../core/employees/employee-store.service';
-import { Lead, LeadApiService, LeadPayload, LeadStatus } from '../../../../core/leads/lead-api.service';
+import { Lead, LeadApiService, LeadPayload } from '../../../../core/leads/lead-api.service';
+import { LeadStatusFilterGroup, STATUS_FILTER_GROUP_STATUSES } from './services/lead.utils';
 import { MemberApiService, MemberPayload } from '../../../../core/members/member-api.service';
 import { PlanApiService, Plan } from '../../../../core/plans/plan-api.service';
 import { OfferApiService, Offer } from '../../../../core/offers/offer-api.service';
@@ -162,16 +163,20 @@ export class V2LeadsPageComponent implements OnInit {
   readonly serverError = signal<string | null>(null);
 
   readonly search = signal('');
-  readonly selectedStatuses = signal<LeadStatus[]>([]);
+  readonly selectedStatuses = signal<LeadStatusFilterGroup[]>(['NEW']);
 
+  // Default selection is ['NEW'] (see selectedStatuses above), so
+  // "has filters" / Reset should compare against that default, not
+  // against empty — otherwise Reset would show up on every page load.
   readonly hasFilters = computed(() => Boolean(
     this.search().trim() ||
-    this.selectedStatuses().length > 0
+    this.selectedStatuses().length !== 1 ||
+    this.selectedStatuses()[0] !== 'NEW'
   ));
 
   clearFilters(): void {
     this.search.set('');
-    this.selectedStatuses.set([]);
+    this.selectedStatuses.set(['NEW']);
   }
 
   readonly createModalVisible = signal(false);
@@ -213,13 +218,16 @@ export class V2LeadsPageComponent implements OnInit {
   readonly defaultBranchId = computed(() => (!this.canReadBranches() ? (this.me()?.branch?.id ?? '') : ''));
   readonly defaultAssignedToEmployeeId = computed(() => this.me()?.employeeId ?? null);
 
+  // Status filter is 3 buckets (New/Converted/Lost — see
+  // STATUS_FILTER_GROUPS), not the full 6-value status: New covers
+  // New/Contacted/Trial-scheduled/Trial-completed together. Default
+  // (nothing picked) shows New only — Converted/Lost require
+  // explicitly picking that filter, same as picking any other.
   readonly filteredLeads = computed(() => {
     const term = this.search().trim().toLowerCase();
-    const statuses = this.selectedStatuses();
-    let leads = this.leads();
-    if (statuses.length > 0) {
-      leads = leads.filter((l) => statuses.includes(l.status));
-    }
+    const groups = this.selectedStatuses().length > 0 ? this.selectedStatuses() : (['NEW'] as LeadStatusFilterGroup[]);
+    const allowedStatuses = new Set(groups.flatMap((g) => STATUS_FILTER_GROUP_STATUSES[g]));
+    let leads = this.leads().filter((l) => allowedStatuses.has(l.status));
     if (!term) {
       return leads;
     }

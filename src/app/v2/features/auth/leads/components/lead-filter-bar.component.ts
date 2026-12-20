@@ -3,10 +3,10 @@ import { CommonModule } from '@angular/common';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 
-import { LeadStatus } from '../../../../../core/leads/lead-api.service';
+
 import { SearchInputComponent } from '../../../../shared/components/search-input/search-input.component';
 import { FilterDropdownComponent, FilterOption } from '../../../../shared/components/filter-dropdown/filter-dropdown.component';
-import { STATUS_OPTIONS } from '../services/lead.utils';
+import { LeadStatusFilterGroup, STATUS_FILTER_GROUPS } from '../services/lead.utils';
 
 @Component({
   selector: 'app-lead-filter-bar',
@@ -81,16 +81,16 @@ export class LeadFilterBarComponent {
   readonly hasFilters = input<boolean>(false);
 
   readonly search = model<string>('');
-  readonly selectedStatuses = model<LeadStatus[]>([]);
+  readonly selectedStatuses = model<LeadStatusFilterGroup[]>([]);
 
   readonly clearFilters = output<void>();
   readonly addLead = output<void>();
 
-  readonly statusOptions: FilterOption[] = STATUS_OPTIONS.map((s) => ({ label: s.label, value: s.value }));
+  readonly statusOptions: FilterOption[] = STATUS_FILTER_GROUPS.map((s) => ({ label: s.label, value: s.value }));
 
   readonly selectedStatusStrings = computed(() => this.selectedStatuses() as string[]);
 
   onStatusChange(vals: string[]): void {
-    this.selectedStatuses.set(vals as LeadStatus[]);
+    this.selectedStatuses.set(vals as LeadStatusFilterGroup[]);
   }
 }

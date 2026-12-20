@@ -34,6 +34,27 @@ export const CONCLUDE_OUTCOME_OPTIONS: { label: string; value: 'CONVERTED' | 'LO
   { label: 'Lost', value: 'LOST' },
 ];
 
+// The Leads screen's Status FILTER (not the per-lead status badge,
+// which still shows the real 6-value status via STATUS_OPTIONS above)
+// is deliberately collapsed to just 3 buckets per explicit product
+// decision: New/Contacted/Trial-scheduled/Trial-completed are all
+// "still in progress" from a filtering point of view and get grouped
+// under "New", while Converted and Lost stay their own buckets since
+// they're the two ways a lead gets resolved.
+export type LeadStatusFilterGroup = 'NEW' | 'CONVERTED' | 'LOST';
+
+export const STATUS_FILTER_GROUPS: { label: string; value: LeadStatusFilterGroup }[] = [
+  { label: 'New', value: 'NEW' },
+  { label: 'Converted', value: 'CONVERTED' },
+  { label: 'Lost', value: 'LOST' },
+];
+
+export const STATUS_FILTER_GROUP_STATUSES: Record<LeadStatusFilterGroup, LeadStatus[]> = {
+  NEW: ['NEW', 'CONTACTED', 'TRIAL_SCHEDULED', 'TRIAL_COMPLETED'],
+  CONVERTED: ['CONVERTED'],
+  LOST: ['LOST'],
+};
+
 export function statusLabel(status: LeadStatus): string {
   return STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status;
 }

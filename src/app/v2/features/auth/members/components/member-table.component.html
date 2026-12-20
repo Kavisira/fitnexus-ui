@@ -27,6 +27,7 @@
             }
           </div>
         </th>
+        <th nzAlign="left" class="py-3 px-3 w-28 text-left">Balance Due</th>
         <th nzAlign="left" class="py-3 px-3 w-40 hidden md:table-cell">Branch</th>
         <th nzAlign="left" class="py-3 px-3 w-44 hidden lg:table-cell cursor-pointer select-none" (click)="toggleSort('trainer')">
           <div class="inline-flex items-center gap-1.5">
@@ -45,12 +46,21 @@
             }
           </div>
         </th>
+        <th nzAlign="left" class="py-3 px-3 w-28 text-left">Expires</th>
         <th nzAlign="right" class="py-3 px-4 w-24 text-right">Actions</th>
       </tr>
     </thead>
     <tbody class="divide-y divide-gray-50 dark:divide-gray-800/60 text-sm">
       @for (c of sortedCards(); track c.member.id) {
-        <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition-colors">
+        <tr
+          class="transition-colors"
+          [class.hover:bg-gray-50/60]="!c.isExpired"
+          [class.dark:hover:bg-gray-800/40]="!c.isExpired"
+          [class.!bg-red-50/70]="c.isExpired"
+          [class.dark:!bg-red-950/20]="c.isExpired"
+          [class.hover:!bg-red-100/70]="c.isExpired"
+          [class.dark:hover:!bg-red-950/30]="c.isExpired"
+        >
           <td nzAlign="left" class="py-3 px-4">
             <div class="flex items-center gap-3">
               @if (c.member.photoUrl) {
@@ -73,6 +83,12 @@
           <td nzAlign="left" class="py-3 px-3">
             <div class="font-medium text-gray-800 dark:text-gray-200">{{ c.planLabel }}</div>
             <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{{ c.priceLabel }}</div>
+          </td>
+
+          <td nzAlign="left" class="py-3 px-3 text-left">
+            <span class="text-xs font-semibold" [class.text-amber-600]="c.hasBalanceDue" [class.dark:text-amber-400]="c.hasBalanceDue" [class.text-gray-400]="!c.hasBalanceDue">
+              {{ c.hasBalanceDue ? c.balanceDueLabel : '—' }}
+            </span>
           </td>
 
           <td nzAlign="left" class="py-3 px-3 hidden md:table-cell">
@@ -130,6 +146,12 @@
             </span>
           </td>
 
+          <td nzAlign="left" class="py-3 px-3 text-left">
+            <span class="text-xs font-medium" [class.text-red-600]="c.isExpired" [class.dark:text-red-400]="c.isExpired" [class.text-gray-600]="!c.isExpired" [class.dark:text-gray-300]="!c.isExpired">
+              {{ c.expiryLabel }}
+            </span>
+          </td>
+
           <td nzAlign="right" class="py-3 px-4 text-right">
             <button
               nz-button nzType="text" nzShape="circle" nz-dropdown [nzDropdownMenu]="menu"
@@ -172,6 +194,14 @@
                     <div class="flex items-center gap-3 text-slate-700 dark:text-slate-200">
                       <span nz-icon nzType="download" class="text-base text-slate-500 dark:text-slate-400 shrink-0"></span>
                       <span class="text-sm font-normal">Invoice PDF</span>
+                    </div>
+                  </li>
+                }
+                @if (!c.member.isTrial) {
+                  <li nz-menu-item (click)="sendInvoice.emit(c.member)" class="!py-2 !px-3 !rounded-lg">
+                    <div class="flex items-center gap-3 text-slate-700 dark:text-slate-200">
+                      <span nz-icon nzType="send" class="text-base text-slate-500 dark:text-slate-400 shrink-0"></span>
+                      <span class="text-sm font-normal">Send Invoice</span>
                     </div>
                   </li>
                 }

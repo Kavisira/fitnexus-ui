@@ -82,6 +82,12 @@ import { Member } from '../../../../../core/members/member-api.service';
                       <span class="text-[13.5px] font-normal">Invoice PDF</span>
                     </li>
                   }
+                  @if (!c.member.isTrial) {
+                    <li nz-menu-item (click)="sendInvoice.emit(c.member)" class="!px-3.5 !py-2 !rounded-lg text-slate-700 dark:text-slate-200">
+                      <span nz-icon nzType="send" class="mr-3 text-base text-slate-500 dark:text-slate-400"></span>
+                      <span class="text-[13.5px] font-normal">Send Invoice</span>
+                    </li>
+                  }
                   @if (canWrite()) {
                     <li nz-menu-divider class="!my-1 border-gray-100 dark:border-gray-800"></li>
                     <li nz-menu-item (click)="editMember.emit(c.member)" class="!px-3.5 !py-2 !rounded-lg text-slate-700 dark:text-slate-200">
@@ -155,6 +161,7 @@ export class MemberCardGridComponent {
   readonly viewFitness = output<Member>();
   readonly logMetrics = output<Member>();
   readonly downloadInvoice = output<Member>();
+  readonly sendInvoice = output<Member>();
   readonly editMember = output<Member>();
   readonly deleteMember = output<Member>();
 }
